@@ -380,7 +380,9 @@ export function Home() {
           )}
         </header>
 
-        <PaperGrid papers={papers} query={q} onOpenAbstract={setReading} />
+        {/* While the dialog is open its scrim covers the list, so the list skips
+            painting entirely instead of re-rendering behind the animation. */}
+        <PaperGrid papers={papers} query={q} onOpenAbstract={setReading} inert={Boolean(reading)} />
 
         <footer className="mt-10 border-t border-[var(--hairline)] pt-4 text-[11.5px] leading-relaxed text-zinc-400">
           论文数据整理自 3D Gaussian Splatting Papers 仓库 · 共 {stats.unique.toLocaleString()} 篇去重论文 ·{' '}

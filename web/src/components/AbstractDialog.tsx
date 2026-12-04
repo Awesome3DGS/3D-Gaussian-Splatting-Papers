@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { abstractOf, venueTag, type Paper } from '../lib/data'
 
 /** Abstract reader shown over the list; the whole abstract lives here, not in the card. */
@@ -8,17 +9,28 @@ export function AbstractDialog({ paper, onClose }: { paper: Paper; onClose: () =
   const hasEn = Boolean(abs?.english)
   const [lang, setLang] = useState<'zh' | 'en'>(hasZh ? 'zh' : 'en')
   const [copied, setCopied] = useState(false)
+  const [closing, setClosing] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
-  // Esc closes, focus moves to the dialog, and the page behind does not scroll.
+  // Exit is a short compositor animation; the state is cleared when it ends.
+  const requestClose = () => {
+    if (closing) return
+    setClosing(true)
+    window.setTimeout(onClose, 120)
+  }
+
+  // Reserve the scrollbar lane before hiding overflow, so nothing reflows sideways.
   useEffect(() => {
     const prevOverflow = document.body.style.overflow
+    const prevPad = document.body.style.paddingRight
+    const gap = window.innerWidth - document.documentElement.clientWidth
+    if (gap > 0) document.body.style.paddingRight = `${gap}px`
     document.body.style.overflow = 'hidden'
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
-        onClose()
+        requestClose()
       } else if (e.key === 'Tab' && panelRef.current) {
         // Keep focus inside the dialog.
         const nodes = panelRef.current.querySelectorAll<HTMLElement>(
@@ -37,11 +49,15 @@ export function AbstractDialog({ paper, onClose }: { paper: Paper; onClose: () =
       }
     }
     window.addEventListener('keydown', onKey)
-    closeRef.current?.focus()
+    // Focus without scrolling; the dialog is already in view.
+    closeRef.current?.focus({ preventScroll: true })
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
+      document.body.style.paddingRight = prevPad
     }
+    // requestClose only reads `closing`; re-subscribing on every render is not worth it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onClose])
 
   const copy = async () => {
@@ -59,10 +75,10 @@ export function AbstractDialog({ paper, onClose }: { paper: Paper; onClose: () =
   const tag = venueTag(paper.note)
   const body = lang === 'zh' ? abs?.chinese : abs?.english
 
-  return (
+  return createPortal(
     <div
-      className="animate-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 dark:bg-black/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      className={`${closing ? 'animate-fade-out' : 'animate-fade'} fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6 dark:bg-black/65`}
+      onMouseDown={(e) => e.target === e.currentTarget && requestClose()}
       role="presentation"
     >
       <div
@@ -70,7 +86,7 @@ export function AbstractDialog({ paper, onClose }: { paper: Paper; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-labelledby="abs-title"
-        className="animate-sheet flex max-h-[88dvh] w-full max-w-[680px] flex-col overflow-hidden rounded-t-[20px] border border-[var(--hairline)] bg-[var(--surface)] shadow-[0_30px_80px_-30px_rgba(20,19,26,0.5)] dark:bg-zinc-900 dark:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.95)] sm:rounded-[20px]"
+        className={`${closing ? 'animate-sheet-out' : 'animate-sheet'} [transform:translateZ(0)] flex max-h-[88dvh] w-full max-w-[680px] flex-col overflow-hidden rounded-t-[20px] border border-[var(--hairline)] bg-[var(--surface)] shadow-[0_30px_80px_-30px_rgba(20,19,26,0.5)] dark:bg-zinc-900 dark:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.95)] sm:rounded-[20px]`}
       >
         <header className="flex items-start gap-3 border-b border-[var(--hairline)] px-5 pb-3.5 pt-4">
           <div className="min-w-0 flex-1">
@@ -88,7 +104,7 @@ export function AbstractDialog({ paper, onClose }: { paper: Paper; onClose: () =
           </div>
           <button
             ref={closeRef}
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="关闭摘要"
             className="pressable -mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-400 outline-none hover:bg-zinc-500/8 hover:text-[var(--ink-soft)] focus-visible:!outline-none"
           >
@@ -154,6 +170,9 @@ export function AbstractDialog({ paper, onClose }: { paper: Paper; onClose: () =
           <span className="ml-auto hidden text-[10.5px] text-zinc-400 sm:block">esc 关闭</span>
         </footer>
       </div>
-    </div>
+    </div>,
+    // Portaled to body: the dialog is not inside the 1,444-card tree, so its
+    // animation does not force that subtree to restyle or repaint.
+    document.body,
   )
 }

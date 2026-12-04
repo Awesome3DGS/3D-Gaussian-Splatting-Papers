@@ -133,10 +133,12 @@ export function PaperGrid({
   papers,
   query,
   onOpenAbstract,
+  inert = false,
 }: {
   papers: Paper[]
   query?: string
   onOpenAbstract?: (paper: Paper) => void
+  inert?: boolean
 }) {
   if (!papers.length)
     return (
@@ -145,7 +147,12 @@ export function PaperGrid({
       </div>
     )
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+    <div
+      className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3"
+      // `content-visibility` lets the browser skip the off-screen cards entirely.
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 400px' }}
+      aria-hidden={inert}
+    >
       {papers.map((p) => (
         <PaperCard key={p.id} paper={p} query={query} onOpenAbstract={onOpenAbstract} />
       ))}
