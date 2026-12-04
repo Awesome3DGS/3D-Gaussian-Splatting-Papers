@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { abstractOf, venueTag } from '../lib/data'
 import { searchPapers } from '../lib/search'
 import { SearchIcon } from './icons'
@@ -18,15 +18,22 @@ function Highlight({ text, q }: { text: string; q: string }) {
   )
 }
 
+// The list page owns the query; this box mirrors it and also offers paper jumps.
 export function SearchBox() {
-  const [q, setQ] = useState('')
+  const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const nav = useNavigate()
+  const urlQ = location.pathname === '/' ? (params.get('q') ?? '') : ''
+  // Local draft; the URL is the source of truth, so external changes (tag switch,
+  // back button) win and the draft only tracks what is typed here.
+  const [draft, setDraft] = useState<{ url: string; value: string }>({ url: urlQ, value: urlQ })
+  const q = draft.url === urlQ ? draft.value : urlQ
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [focused, setFocused] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const nav = useNavigate()
 
-  const hits = useMemo(() => (q.trim().length >= 2 ? searchPapers(q, undefined, 7) : []), [q])
+  const hits = useMemo(() => (q.trim().length >= 2 ? searchPapers(q, undefined, 6) : []), [q])
   const expanded = open && q.trim().length >= 2
 
   useEffect(() => {
@@ -41,18 +48,30 @@ export function SearchBox() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const go = (index: number) => {
+  // Typing filters the list in place instead of navigating away.
+  const commit = (value: string) => {
+    setDraft({ url: urlQ, value })
+    setOpen(true)
+    setActive(0)
+    if (location.pathname !== '/') nav(`/?q=${encodeURIComponent(value)}`)
+    else {
+      const p = new URLSearchParams(params)
+      if (value) p.set('q', value)
+      else p.delete('q')
+      setParams(p, { replace: true })
+    }
+  }
+
+  const jump = (index: number) => {
     const hit = hits[index]
     if (!hit) return
-    nav(`/paper/${encodeURIComponent(hit.paper.id)}`)
-    setQ('')
+    nav(`/?q=${encodeURIComponent(hit.paper.title)}`)
     setOpen(false)
     inputRef.current?.blur()
   }
 
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
-  // One element is the surface: it grows and lifts on focus, so no second focus ring appears.
-  const shell = `relative flex items-center rounded-[14px] border transition-[background-color,border-color,box-shadow,height,border-radius] duration-[180ms] [transition-timing-function:var(--ease-spring)] ${
+  const shell = `relative flex items-center rounded-[14px] border transition-[background-color,border-color,box-shadow,height,border-radius] duration-[var(--dur-enter)] [transition-timing-function:var(--ease-spring)] ${
     focused
       ? 'h-10 border-zinc-500/20 bg-white shadow-[0_1px_2px_rgba(20,19,26,0.05),0_10px_28px_-16px_rgba(20,19,26,0.35)]'
       : 'h-9 border-transparent bg-zinc-500/6 hover:bg-zinc-500/8'
@@ -65,11 +84,7 @@ export function SearchBox() {
         <input
           ref={inputRef}
           value={q}
-          onChange={(e) => {
-            setQ(e.target.value)
-            setOpen(true)
-            setActive(0)
-          }}
+          onChange={(e) => commit(e.target.value)}
           onFocus={() => {
             setFocused(true)
             setOpen(true)
@@ -86,7 +101,8 @@ export function SearchBox() {
               e.preventDefault()
               setActive((i) => Math.max(i - 1, 0))
             } else if (e.key === 'Enter') {
-              go(active)
+              if (hits.length) jump(active)
+              else setOpen(false)
             } else if (e.key === 'Escape') {
               setOpen(false)
               inputRef.current?.blur()
@@ -96,13 +112,13 @@ export function SearchBox() {
           aria-label="搜索论文、作者、单位或 arXiv ID"
           aria-expanded={expanded}
           aria-controls="search-results"
-          className="min-w-0 flex-1 bg-transparent px-2.5 text-[13px] text-zinc-800 outline-none selection:bg-accent/20 placeholder:text-zinc-400"
+          className="min-w-0 flex-1 bg-transparent px-2.5 text-[13px] text-zinc-800 outline-none placeholder:text-zinc-400"
         />
         {q ? (
           <button
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
-              setQ('')
+              commit('')
               inputRef.current?.focus()
             }}
             aria-label="清空搜索"
@@ -119,96 +135,62 @@ export function SearchBox() {
         )}
 
         {expanded && (
-          // Opaque surface that hangs below the field; it takes the field's corner radius and lifts.
           <div
             id="search-results"
             role="listbox"
             className="animate-materialize absolute left-0 right-0 top-[calc(100%+6px)] z-50 origin-top overflow-hidden rounded-[14px] border border-[var(--hairline)] bg-white shadow-[0_2px_6px_rgba(20,19,26,0.05),0_30px_70px_-34px_rgba(20,19,26,0.45)]"
           >
-            {hits.length === 0 ? (
-              <div className="px-4 py-8 text-center text-[12px] text-zinc-500">
-                没有匹配 “{q.trim()}” 的论文
-              </div>
-            ) : (
-              <ul className="max-h-[min(60vh,440px)] overflow-y-auto p-1.5">
-                {hits.map((h, i) => {
-                  const tag = venueTag(h.paper.note)
-                  const selected = i === active
-                  return (
-                    <li key={h.paper.id} role="option" aria-selected={selected}>
-                      <button
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => go(i)}
-                        onMouseEnter={() => setActive(i)}
-                        className={`flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors duration-100 ${
-                          selected ? 'bg-zinc-500/8' : ''
+            <ul className="max-h-[min(60vh,380px)] overflow-y-auto p-1.5">
+              {hits.map((h, i) => {
+                const tag = venueTag(h.paper.note)
+                const selected = i === active
+                return (
+                  <li key={h.paper.id} role="option" aria-selected={selected}>
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => jump(i)}
+                      onMouseEnter={() => setActive(i)}
+                      className={`flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors duration-100 ${
+                        selected ? 'bg-zinc-500/8' : ''
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`h-8 w-[2px] shrink-0 rounded-full transition-colors duration-100 ${
+                          selected ? 'bg-accent' : 'bg-transparent'
                         }`}
-                      >
-                        <span
-                          aria-hidden
-                          className={`h-8 w-[2px] shrink-0 rounded-full transition-colors duration-100 ${
-                            selected ? 'bg-accent' : 'bg-transparent'
-                          }`}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="line-clamp-1 text-[13px] leading-5 text-zinc-800">
-                            <Highlight text={h.paper.title} q={q} />
-                          </span>
-                          <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-400">
-                            <span className={`font-mono ${selected ? 'text-zinc-500' : ''}`}>
-                              {h.paper.arxivId ?? '—'}
-                            </span>
-                            {tag && (
-                              <>
-                                <span aria-hidden>·</span>
-                                <span className={selected ? 'text-accent-strong' : 'text-zinc-500'}>{tag}</span>
-                              </>
-                            )}
-                            {abstractOf(h.paper)?.chinese && (
-                              <>
-                                <span aria-hidden>·</span>
-                                <span>中英摘要</span>
-                              </>
-                            )}
-                            {h.paper.source === 'abs' && (
-                              <>
-                                <span aria-hidden>·</span>
-                                <span>仅 abs</span>
-                              </>
-                            )}
-                          </span>
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-1 text-[13px] leading-5 text-zinc-800">
+                          <Highlight text={h.paper.title} q={q} />
                         </span>
-                        <span
-                          aria-hidden
-                          className={`shrink-0 font-mono text-[10px] transition-colors duration-100 ${
-                            selected ? 'text-accent' : 'text-zinc-300'
-                          }`}
-                        >
-                          ↵
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-400">
+                          <span className="font-mono">{h.paper.arxivId ?? '—'}</span>
+                          {tag && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <span className={selected ? 'text-accent-strong' : 'text-zinc-500'}>{tag}</span>
+                            </>
+                          )}
+                          {abstractOf(h.paper)?.chinese && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <span>中英摘要</span>
+                            </>
+                          )}
                         </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
             <div className="flex items-center gap-3 border-t border-[var(--hairline)] bg-zinc-50/60 px-3 py-1.5 text-[10.5px] text-zinc-400">
               <span className="mr-auto">
-                {hits.length ? `${hits.length} 条结果` : '换个关键词试试'}
+                {hits.length ? '输入即筛选右侧列表 · ↵ 定位到这一篇' : '继续输入以查看建议'}
               </span>
-              <span className="inline-flex items-center gap-1">
-                <kbd className="rounded border border-zinc-500/15 bg-white px-[3px] font-mono text-[9.5px] leading-[14px]">↑</kbd>
-                <kbd className="rounded border border-zinc-500/15 bg-white px-[3px] font-mono text-[9.5px] leading-[14px]">↓</kbd>
-                选择
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <kbd className="rounded border border-zinc-500/15 bg-white px-[3px] font-mono text-[9.5px] leading-[14px]">↵</kbd>
-                打开
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <kbd className="rounded border border-zinc-500/15 bg-white px-[3px] font-mono text-[9.5px] leading-[14px]">esc</kbd>
-                关闭
-              </span>
+              <kbd className="rounded border border-zinc-500/15 bg-white px-[3px] font-mono text-[9.5px] leading-[14px]">esc</kbd>
+              关闭
             </div>
           </div>
         )}

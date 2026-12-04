@@ -6,7 +6,8 @@ documents, `abs/` abstracts, archive snapshots, Changelog) as a browsable site.
 ## How it works
 
 `scripts/build-data.mjs` parses the repository markdown into JSON under `src/data/`
-(git-ignored). `prebuild` runs it automatically, so `npm run build` always reflects the
+(git-ignored). The site is a single page: one paper list, filtered by the tags in the
+left rail (year / venue / archive), with the header search filtering the same list. `prebuild` runs it automatically, so `npm run build` always reflects the
 current markdown.
 
 ```bash

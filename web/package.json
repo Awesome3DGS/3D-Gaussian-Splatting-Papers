@@ -13,8 +13,6 @@
     "postbuild": "node postbuild.mjs"
   },
   "dependencies": {
-    "dompurify": "^3.5.1",
-    "marked": "^18.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

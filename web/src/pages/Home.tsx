@@ -1,168 +1,200 @@
-import { Link } from 'react-router-dom'
-import { archive, index, pool, stats, surveys, venueIndex } from '../lib/data'
-import { StatTile } from '../components/ui'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { PaperGrid } from '../components/PaperCard'
+import { SearchIcon } from '../components/icons'
+import { applyFilters, type SortKey } from '../lib/filters'
+import { index, stats } from '../lib/data'
+import { allTag, archiveTags, matchesTag, papersForTag, poolTag, venueTags, yearTags, type Tag } from '../lib/tags'
+
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: 'new', label: '最新收录' },
+  { key: 'old', label: '最早收录' },
+  { key: 'title', label: '标题 A→Z' },
+  { key: 'venue', label: '按会议' },
+]
+
+function TagButton({ tag, active, onClick }: { tag: Tag; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      className={`pressable flex h-7 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px] transition-colors duration-[var(--dur-feedback)] ${
+        active
+          ? 'bg-accent/[0.09] font-medium text-accent-strong'
+          : 'text-zinc-600 hover:bg-zinc-500/[0.07] hover:text-zinc-900'
+      }`}
+    >
+      <span className="min-w-0 flex-1 truncate">{tag.label}</span>
+      <span className={`numeric font-mono text-[10.5px] ${active ? 'text-accent' : 'text-zinc-400'}`}>{tag.count}</span>
+    </button>
+  )
+}
+
+function TagGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-3">
+      <div className="mb-1 px-2.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-zinc-400">{title}</div>
+      <div className="space-y-px">{children}</div>
+    </div>
+  )
+}
 
 export function Home() {
-  const newest = [...venueIndex].sort((a, b) => b.year - a.year)[0]
-  const latest = newest?.items[0]
-    ? { label: newest.items[0].label, year: newest.year, slug: newest.items[0].href.replace(/\.md$/, '').replace('/', '-') }
-    : null
-  const recent = pool.papers.slice(0, 6)
+  const [params, setParams] = useSearchParams()
+  const activeTag = params.get('tag') ?? 'all'
+  const q = params.get('q') ?? ''
+  const sort = (params.get('sort') as SortKey) ?? 'new'
+  const [page, setPage] = useState(1)
+
+  const tags = useMemo(() => [allTag, poolTag, ...yearTags, ...venueTags, ...archiveTags], [])
+  const counts = useMemo(
+    () => new Map(tags.map((t) => [t.id, t.id === 'all' ? stats.unique : papersForTag(t.id).length])),
+    [tags],
+  )
+  const withCounts = useMemo(() => tags.map((t) => ({ ...t, count: counts.get(t.id) ?? t.count })), [tags, counts])
+  const selected = withCounts.find((t) => t.id === activeTag) ?? allTag
+
+  const papers = useMemo(() => {
+    const base = activeTag === 'all' ? papersForTag('all') : papersForTag(activeTag).filter((p) => matchesTag(p, activeTag))
+    return applyFilters(base, { q, sort, onlyCode: false, onlyZh: false })
+  }, [activeTag, q, sort])
+
+  const pageSize = 60
+  const shown = papers.slice(0, page * pageSize)
+
+  const patch = (next: Record<string, string | null>) => {
+    const p = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(next)) {
+      if (!v || v === 'all' || (k === 'sort' && v === 'new')) p.delete(k)
+      else p.set(k, v)
+    }
+    setParams(p, { replace: true })
+    setPage(1)
+  }
+
+  const groups: { title: string; items: Tag[] }[] = [
+    { title: '范围', items: withCounts.filter((t) => t.id === 'all' || t.id === 'pool') },
+    { title: '年份', items: withCounts.filter((t) => t.id.startsWith('year-')) },
+    { title: '会议 / 期刊', items: withCounts.filter((t) => t.id.startsWith('venue-')) },
+    { title: '归档', items: withCounts.filter((t) => t.id.startsWith('archive-')) },
+  ]
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pb-4 pt-7 md:px-8 md:pt-10">
-      {/* Hero */}
-      <section className="glass animate-rise relative overflow-hidden rounded-[28px] px-6 py-9 md:px-10 md:py-12">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(109,86,242,0.13),transparent_66%)]" />
-        <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.1),transparent_70%)]" />
-        <div className="relative">
-          <div className="eyebrow mb-3 flex items-center gap-2">
-            <span className="inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
-            3D Gaussian Splatting · Paper Index
-          </div>
-          <h1 className="display max-w-[16ch] text-[34px] text-zinc-900 md:text-[46px]">
-            3D Gaussian{' '}
-            <span className="bg-[linear-gradient(100deg,#5533ea,#7c5cf6_45%,#2f8ee8)] bg-clip-text text-transparent">
-              Splatting
-            </span>{' '}
-            Papers
-          </h1>
-          <p className="mt-4 max-w-[50ch] text-[14px] leading-relaxed text-zinc-500">
-            按会议、期刊与归档时间浏览全部论文，含作者、单位、代码链接与中英双语摘要。
-          </p>
-          <div className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12.5px] text-zinc-400">
-            <span>
-              <span className="numeric font-semibold text-zinc-700">{venueIndex.reduce((s, g) => s + g.items.length, 0)}</span> 个会场
-            </span>
-            <span className="text-zinc-300">·</span>
-            <span>
-              <span className="numeric font-semibold text-zinc-700">{stats.abs.toLocaleString()}</span> 篇摘要页
-            </span>
-            <span className="text-zinc-300">·</span>
-            <span>
-              <span className="numeric font-semibold text-zinc-700">{stats.changelogEntries}</span> 次更新
-            </span>
-          </div>
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            <Link
-              to={latest ? `/venue/${latest.slug}` : '/'}
-              className="pressable rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-white shadow-[0_10px_24px_-14px_rgba(20,19,26,0.9)] hover:bg-zinc-800"
-            >
-              {latest ? `最新：${latest.year} ${latest.label}` : '开始浏览'}
-            </Link>
-            <Link
-              to="/papers"
-              className="pressable rounded-full border border-zinc-500/15 bg-white px-4 py-2 text-[13px] text-zinc-700 hover:border-zinc-500/30"
-            >
-              浏览摘要库
-            </Link>
-          </div>
+    <div className="mx-auto flex max-w-[1560px] gap-6 px-4 py-6 md:px-6">
+      {/* Tag rail — every tag filters the one list on the right */}
+      <aside className="sticky top-[4.25rem] hidden h-[calc(100dvh-5.5rem)] w-[188px] shrink-0 flex-col lg:flex">
+        <div className="mb-2 flex items-baseline justify-between px-2.5">
+          <span className="eyebrow">标签</span>
+          <span className="numeric font-mono text-[10px] text-zinc-400">{stats.unique.toLocaleString()}</span>
         </div>
-      </section>
+        <nav className="min-h-0 flex-1 overflow-y-auto pr-0.5" aria-label="论文标签">
+          {groups.map((g) => (
+            <TagGroup key={g.title} title={g.title}>
+              {g.items.map((t) => (
+                <TagButton key={t.id} tag={t} active={t.id === activeTag} onClick={() => patch({ tag: t.id })} />
+              ))}
+            </TagGroup>
+          ))}
+        </nav>
+      </aside>
 
-      {/* Stats */}
-      <section className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile label="正式分类收录" value={stats.venues.toLocaleString()} hint="会议 / 期刊文档" />
-        <StatTile label="去重后论文" value={stats.unique.toLocaleString()} hint={`${stats.absOnly} 篇仅存于 abs/`} />
-        <StatTile label="归档时间切片" value={stats.archive.toLocaleString()} hint={`${archive.length} 个快照`} />
-        <StatTile label="当前条目池" value={pool.papers.length.toLocaleString()} hint="待归档的最新收录" />
-      </section>
-
-      {/* Venues + archive */}
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <section>
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="title text-[17px] text-zinc-900">会议期刊</h2>
-            <span className="text-[12px] text-zinc-400">按年份整理</span>
-          </div>
-          <div className="space-y-5">
-            {venueIndex.map((g) => (
-              <div key={g.year}>
-                <Link to={`/${g.year}`} className="mb-2 flex items-center gap-3 text-[11px] font-medium text-zinc-400 transition-colors hover:text-zinc-700">
-                  {g.year}
-                  <span className="h-px flex-1 bg-[var(--hairline)]" />
-                </Link>
-                <div className="flex flex-wrap gap-2">
-                  {g.items.map((it) => (
-                    <Link
-                      key={it.href}
-                      to={`/venue/${it.href.replace(/\.md$/, '').replace('/', '-')}`}
-                      className="pressable group flex items-center gap-2 rounded-full border border-zinc-500/12 bg-white px-3 py-1.5 text-[13px] text-zinc-700 shadow-[0_1px_0_rgba(255,255,255,0.8)_inset] transition-colors hover:border-accent/30 hover:text-accent-strong"
-                    >
-                      {it.label}
-                      <span className="numeric font-mono text-[10.5px] text-zinc-400 group-hover:text-accent/70">{it.count}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
+      <main className="min-w-0 flex-1">
+        {/* Narrow screens: the top-level tags as a horizontal chip row */}
+        <div className="mb-4 flex flex-wrap gap-1.5 lg:hidden">
+          {withCounts
+            .filter((t) => t.id === 'all' || t.id === 'pool' || t.id.startsWith('year-'))
+            .map((t) => (
+              <button
+                key={t.id}
+                onClick={() => patch({ tag: t.id })}
+                aria-pressed={t.id === activeTag}
+                className={`pressable flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] ${
+                  t.id === activeTag
+                    ? 'border-accent/30 bg-accent/10 text-accent-strong'
+                    : 'border-zinc-500/15 bg-white text-zinc-600'
+                }`}
+              >
+                {t.label}
+                <span className="numeric font-mono text-[10px] opacity-60">{t.count}</span>
+              </button>
             ))}
-          </div>
-        </section>
+        </div>
 
-        <aside className="space-y-5">
-          <div>
-            <h2 className="title mb-3 text-[17px] text-zinc-900">归档论文</h2>
-            <div className="card overflow-hidden !rounded-2xl p-0">
-              {surveys.map((s) => (
-                <Link
-                  key={s.slug}
-                  to={`/archive/${s.slug}`}
-                  className="flex items-center justify-between px-3.5 py-2.5 transition-colors hover:bg-accent/[0.04]"
-                >
-                  <span className="text-[13px] text-zinc-700">Survey Papers</span>
-                  <span className="numeric text-[11px] text-zinc-400">{s.count}</span>
-                </Link>
-              ))}
-              <div className="h-px bg-[var(--hairline)]" />
-              {archive.map((a) => (
-                <Link
-                  key={a.slug}
-                  to={`/archive/${a.slug}`}
-                  className="flex items-center justify-between px-3.5 py-2.5 transition-colors hover:bg-accent/[0.04]"
-                >
-                  <span className="text-[13px] text-zinc-700">{a.label}</span>
-                  <span className="numeric text-[11px] text-zinc-400">{a.count}</span>
-                </Link>
-              ))}
+        <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <div className="eyebrow mb-1">{selected.id === 'all' ? '论文库' : '标签'}</div>
+            <h1 className="title text-[24px] text-zinc-900 md:text-[28px]">{selected.label}</h1>
+            <p className="mt-1 text-[12.5px] text-zinc-500">
+              <span className="numeric">{papers.length.toLocaleString()}</span> 篇
+              {selected.note ? <span> · {selected.note}</span> : selected.id === 'all' ? <span> · 来自全部会议、归档与条目池</span> : null}
+              {q && (
+                <>
+                  {' · '}
+                  匹配 “{q}”
+                  <button onClick={() => patch({ q: null })} className="pressable ml-1.5 rounded px-1 text-accent-strong hover:bg-accent/8">
+                    清除
+                  </button>
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label className="relative">
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-400" />
+              <input
+                value={q}
+                onChange={(e) => patch({ q: e.target.value })}
+                placeholder="在结果中筛选"
+                aria-label="在当前结果中筛选"
+                className="h-8 w-40 rounded-lg border border-zinc-500/12 bg-white pl-8 pr-2 text-[12.5px] outline-none transition-colors duration-[var(--dur-feedback)] placeholder:text-zinc-400 focus:border-zinc-500/25"
+              />
+            </label>
+            <div className="relative">
+              <select
+                value={sort}
+                onChange={(e) => patch({ sort: e.target.value })}
+                aria-label="排序"
+                className="pressable h-8 appearance-none rounded-lg border border-zinc-500/15 bg-white pl-3 pr-7 text-[12.5px] text-zinc-700 outline-none hover:border-zinc-500/30"
+              >
+                {SORTS.map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+              <svg
+                viewBox="0 0 12 12"
+                className="pointer-events-none absolute right-2.5 top-1/2 size-2.5 -translate-y-1/2 text-zinc-400"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                aria-hidden
+              >
+                <path d="m2.5 4.5 3.5 3.5 3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </div>
           </div>
+        </header>
 
-          <div className="rounded-2xl bg-[linear-gradient(160deg,rgba(109,86,242,0.08),rgba(56,189,248,0.06))] p-4 text-[12px] leading-relaxed text-zinc-600">
-            <div className="mb-1.5 text-[12px] font-semibold text-zinc-800">关于本站</div>
-            <p>
-              README、年份会议文档、<code className="rounded bg-white/80 px-1">abs/</code> 摘要、归档切片与 Changelog
-              在构建时解析为静态数据，无后端。
-            </p>
-            <p className="mt-2 text-zinc-400">数据生成于 {new Date(index.generatedAt).toLocaleString()}</p>
-          </div>
-        </aside>
-      </div>
+        <PaperGrid papers={shown} query={q} />
 
-      {/* Latest pool */}
-      <section className="mt-10">
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <div>
-            <h2 className="title text-[17px] text-zinc-900">当前条目池</h2>
-            <p className="mt-0.5 text-[12px] text-zinc-500">尚未归入具体会议的最新收录</p>
-          </div>
-          <Link to="/pool" className="pressable rounded-full px-3 py-1.5 text-[12px] text-accent-strong hover:bg-accent/8">
-            全部 {pool.papers.length} 篇 →
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {recent.map((p, i) => (
-            <Link
-              key={p.id}
-              to={`/paper/${encodeURIComponent(p.id)}`}
-              className="card card-interactive animate-rise group p-4"
-              style={{ animationDelay: `${i * 30}ms` }}
+        {shown.length < papers.length && (
+          <div className="mt-4 flex justify-center">
+            <button
+              onClick={() => setPage((n) => n + 1)}
+              className="pressable rounded-lg border border-zinc-500/15 bg-white px-4 py-2 text-[13px] text-zinc-600 hover:border-zinc-500/30 hover:text-zinc-900"
             >
-              <h3 className="title line-clamp-2 text-[14px] text-zinc-900 group-hover:text-accent-strong">{p.title}</h3>
-              <p className="mt-2 font-mono text-[11px] text-zinc-400">arXiv:{p.arxivId}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+              再显示 {Math.min(pageSize, papers.length - shown.length)} 篇（还有 {papers.length - shown.length} 篇）
+            </button>
+          </div>
+        )}
+
+        <footer className="mt-10 border-t border-[var(--hairline)] pt-4 text-[11.5px] leading-relaxed text-zinc-400">
+          论文数据整理自 3D Gaussian Splatting Papers 仓库 · 共 {stats.unique.toLocaleString()} 篇去重论文 ·{' '}
+          {index.generatedAt.slice(0, 10)} 构建 · 仅做静态展示，版权归原作者所有
+        </footer>
+      </main>
     </div>
   )
 }
