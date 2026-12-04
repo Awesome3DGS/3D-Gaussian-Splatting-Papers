@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
+import { memo } from 'react'
 
-export function Chip({
+export const Chip = memo(function Chip({
   children,
   tone = 'neutral',
   mono = false,
@@ -24,4 +25,4 @@ export function Chip({
       {children}
     </span>
   )
-}
+})

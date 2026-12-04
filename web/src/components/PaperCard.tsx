@@ -1,7 +1,8 @@
+import { memo } from 'react'
 import { abstractOf, venueTag, type Paper } from '../lib/data'
 import { Chip } from './Chips'
 
-function Highlight({ text, q }: { text: string; q: string }) {
+const Highlight = memo(function Highlight({ text, q }: { text: string; q: string }) {
   const terms = q.trim() ? q.trim().toLowerCase().split(/\s+/).filter(Boolean) : []
   for (const term of terms) {
     const idx = text.toLowerCase().indexOf(term)
@@ -16,9 +17,9 @@ function Highlight({ text, q }: { text: string; q: string }) {
     }
   }
   return <>{text}</>
-}
+})
 
-function VenueChip({ tag }: { tag: string }) {
+const VenueChip = memo(function VenueChip({ tag }: { tag: string }) {
   const m = tag.match(/^(.*?)\s+(\d{4}.*)$/)
   return (
     <Chip tone="accent">
@@ -31,9 +32,9 @@ function VenueChip({ tag }: { tag: string }) {
       )}
     </Chip>
   )
-}
+})
 
-export function PaperCard({
+export const PaperCard = memo(function PaperCard({
   paper,
   query = '',
   onOpenAbstract,
@@ -127,7 +128,7 @@ export function PaperCard({
       </div>
     </article>
   )
-}
+})
 
 export function PaperGrid({
   papers,
