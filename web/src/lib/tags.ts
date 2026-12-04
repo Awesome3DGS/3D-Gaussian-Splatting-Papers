@@ -1,11 +1,11 @@
-import { abstractOf, archive as archiveDocs, pool, surveys, venues, venueTag, type Paper } from './data'
+import { abstractOf, absIndex, archive as archiveDocs, allPapers, surveys, venues, venueTag, type Paper } from './data'
 
 /**
  * Tags are saved filters over the one paper list. Selecting several tags inside
  * a group widens the result (OR); selecting tags across groups narrows it (AND).
  * "CVPR" + "2025" therefore means CVPR papers from the 2025 documents.
  */
-export type TagGroup = 'scope' | 'year' | 'venue' | 'archive'
+export type TagGroup = 'year' | 'venue' | 'archive'
 
 export interface Tag {
   id: string
@@ -14,13 +14,6 @@ export interface Tag {
   group: TagGroup
   note?: string
 }
-
-const ALL = 'all'
-
-export const scopeTags: Tag[] = [
-  { id: ALL, label: '全部论文', count: 0, group: 'scope' },
-  { id: 'pool', label: '条目池', count: pool.papers.length, group: 'scope', note: '尚未归档的最新收录' },
-]
 
 export const yearTags: Tag[] = [...new Set(venues.map((v) => v.year))]
   .sort((a, b) => b - a)
@@ -64,7 +57,7 @@ export const archiveTags: Tag[] = [
   })),
 ]
 
-export const allTags: Tag[] = [...scopeTags, ...yearTags, ...venueTags, ...archiveTags]
+export const allTags: Tag[] = [...yearTags, ...venueTags, ...archiveTags]
 const tagById = new Map(allTags.map((t) => [t.id, t]))
 
 export function tagOf(id: string): Tag | undefined {
@@ -81,8 +74,6 @@ function paperYear(paper: Paper): string | null {
 }
 
 function matches(paper: Paper, tagId: string): boolean {
-  if (tagId === ALL) return true
-  if (tagId === 'pool') return paper.source === 'README.md'
   if (tagId.startsWith('year-')) {
     // Archive snapshots are "before YYYY/MM/DD"; a snapshot belongs to that year too,
     // so "2025" + a 2025/04/01 archive can intersect instead of always being empty.
@@ -107,8 +98,7 @@ function matches(paper: Paper, tagId: string): boolean {
 }
 
 /** Every selected group must have at least one tag the paper satisfies. */
-export function matchesSelection(paper: Paper, selected: string[]): boolean {
-  const active = selected.filter((id) => id !== ALL)
+export function matchesSelection(paper: Paper, active: string[]): boolean {
   if (!active.length) return true
   const groups = new Set(active.map((id) => tagOf(id)?.group))
   for (const group of groups) {
@@ -118,42 +108,38 @@ export function matchesSelection(paper: Paper, selected: string[]): boolean {
   return true
 }
 
-function dedupe(list: Paper[]): Paper[] {
-  const seen = new Set<string>()
-  const out: Paper[] = []
-  for (const p of list) {
-    if (seen.has(p.id)) continue
-    seen.add(p.id)
-    out.push(p)
-  }
-  return out
-}
+// Everything the repository knows: venue documents, the pool, archive snapshots
+// and abstracts that no document lists. De-duplicated by arXiv id.
+const universe: Paper[] = (() => {
+  const known = new Set(allPapers.map((p) => p.id))
+  const extras: Paper[] = absIndex
+    .filter((a) => !known.has(a.id))
+    .map((a) => ({
+      id: a.id,
+      index: 0,
+      title: a.t,
+      authors: [],
+      affiliations: [],
+      note: '',
+      arxivId: a.id,
+      arxivUrl: `https://arxiv.org/abs/${a.id}`,
+      codeUrl: null,
+      source: 'abs',
+      absOnly: true,
+    }))
+  return [...allPapers, ...extras]
+})()
 
-/** Candidate pool for a selection: filed papers by default, archive docs on demand. */
+/** The list as shown by default: no tag selected means no filter at all. */
 export function papersForSelection(selected: string[]): Paper[] {
-  const active = selected.filter((id) => id !== ALL)
-  if (!active.length) return dedupe([...pool.papers, ...venues.flatMap((v) => v.papers)])
-
-  const needsDocs = active.some((id) => id.startsWith('archive-') || id === 'pool')
-  const base: Paper[] = needsDocs ? [] : [...pool.papers, ...venues.flatMap((v) => v.papers)]
-
-  for (const id of active) {
-    if (id.startsWith('archive-')) {
-      const slug = id.slice(8)
-      const doc = slug === 'survey' ? surveys[0] : archiveDocs.find((a) => a.slug === slug)
-      if (doc) base.push(...doc.papers)
-    }
-    if (id === 'pool') base.push(...pool.papers)
-  }
-  return dedupe(base).filter((p) => matchesSelection(p, active))
+  return selected.length ? universe.filter((p) => matchesSelection(p, selected)) : universe
 }
 
 /** How many papers a tag would yield if it were toggled on top of the selection. */
 export function countFor(tagId: string, selected: string[]): number {
   const group = tagOf(tagId)?.group
-  const kept = selected.filter((id) => id !== ALL && tagOf(id)?.group !== group)
-  const already = selected.includes(tagId)
-  if (already) return papersForSelection(kept).length
+  const kept = selected.filter((id) => tagOf(id)?.group !== group)
+  if (selected.includes(tagId)) return papersForSelection(kept).length
   return papersForSelection([...kept, tagId]).length
 }
 

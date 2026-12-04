@@ -10,7 +10,6 @@ import {
   archiveTags,
   countFor,
   papersForSelection,
-  scopeTags,
   tagOf,
   venueTags,
   yearTags,
@@ -26,7 +25,6 @@ const SORTS: { key: SortKey; label: string }[] = [
 ]
 
 const GROUP_LABEL: Record<TagGroup, string> = {
-  scope: '范围',
   year: '年份',
   venue: '会议 / 期刊',
   archive: '归档',
@@ -160,13 +158,6 @@ export function Home() {
   }
 
   const toggle = (id: string) => {
-    if (id === 'all') return patch({ tag: null })
-    if (id === 'pool') {
-      // A pool pick is a scope of its own; toggling it clears the other groups.
-      const on = selected.includes('pool')
-      const next = on ? [] : ['pool']
-      return patch({ tag: next.join(',') || null, sort: on ? sort : 'new' })
-    }
     // Groups are independent; several tags inside one group simply stack (OR).
     const next = selected.includes(id) ? selected.filter((t) => t !== id) : [...selected, id]
     patch({ tag: next.join(',') || null })
@@ -184,7 +175,7 @@ export function Home() {
   const counts = useMemo(() => {
     const ids = selectedKey ? selectedKey.split(',') : []
     const map = new Map<string, number>()
-    for (const t of [...scopeTags, ...yearTags, ...venueTags, ...archiveTags]) map.set(t.id, countFor(t.id, ids))
+    for (const t of [...yearTags, ...venueTags, ...archiveTags]) map.set(t.id, countFor(t.id, ids))
     return map
   }, [selectedKey])
 
@@ -232,16 +223,6 @@ export function Home() {
         </div>
 
         <nav className="min-h-0 flex-1 overflow-y-auto pr-0.5" aria-label="论文标签">
-          <TagGroupView group="scope" selected={selected}>
-            <TagRow
-              tag={{ ...scopeTags[0], count: selected.length ? 0 : counts.get('all') ?? 0 }}
-              selected={!selected.length}
-              disabled={false}
-              onToggle={toggle}
-            />
-            <TagRow tag={{ ...scopeTags[1], count: counts.get('pool') ?? 0 }} selected={selected.includes('pool')} disabled={false} onToggle={toggle} />
-          </TagGroupView>
-
           <TagGroupView group="year" selected={selected}>
             {yearTags.map((t) => (
               <TagRow
@@ -296,8 +277,15 @@ export function Home() {
       <main className="min-w-0 flex-1">
         {/* Narrow screens: the top-level tags as wrapping chips */}
         <div className="mb-4 flex flex-wrap gap-1.5 lg:hidden">
-          {chipRow({ ...scopeTags[0], count: selected.length ? 0 : counts.get('all') ?? 0 })}
-          {[...scopeTags.filter((t) => t.id === 'pool'), ...yearTags].map(chipRow)}
+          {selected.length > 0 && (
+            <button
+              onClick={() => patch({ tag: null })}
+              className="pressable flex h-8 items-center gap-1.5 rounded-full border border-zinc-500/15 bg-[var(--surface)] px-3 text-[12.5px] text-[var(--ink-soft)]"
+            >
+              清除 {selected.length} 项
+            </button>
+          )}
+          {yearTags.map(chipRow)}
         </div>
 
         <header className="mb-4">
