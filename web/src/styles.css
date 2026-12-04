@@ -1,25 +1,262 @@
 @import 'tailwindcss';
 
 @theme {
+  /* Apple system font stack first: it ships optical sizing + tracking tables. */
   --font-sans:
-    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  /* One accent, used sparingly. Tinted neutrals keep the surface warm instead of gray-blue. */
+  --color-accent: #6d56f2;
+  --color-accent-strong: #553de3;
+  --color-ink: #14131a;
+
+  --radius-card: 18px;
+  --radius-pill: 999px;
+
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-soft: cubic-bezier(0.25, 1, 0.5, 1);
 }
+
+/* ------------------------------------------------------------------ */
+/* Base                                                               */
+/* ------------------------------------------------------------------ */
 
 html {
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font-sans);
+  background: var(--color-page);
+  font-size: 15px;
+  letter-spacing: 0.005em;
 }
 
-/* Rendered Markdown (upstream .md files) */
+:root {
+  color-scheme: light;
+  --color-page: #fbfbfd;
+  --color-page-glow:
+    radial-gradient(1200px 600px at 18% -10%, rgba(109, 86, 242, 0.1), transparent 60%),
+    radial-gradient(900px 480px at 92% 4%, rgba(56, 189, 248, 0.08), transparent 58%);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 8px 30px -18px rgba(24, 20, 60, 0.35);
+  --hairline: rgba(20, 19, 26, 0.08);
+  --card-shadow: 0 1px 2px rgba(20, 19, 26, 0.04), 0 12px 30px -24px rgba(20, 19, 26, 0.55);
+  --card-shadow-hover: 0 2px 6px rgba(20, 19, 26, 0.06), 0 24px 48px -28px rgba(20, 19, 26, 0.5);
+}
+
+::selection {
+  background: rgba(109, 86, 242, 0.18);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Materials                                                          */
+/* ------------------------------------------------------------------ */
+
+.page-glow {
+  background-image: var(--color-page-glow);
+}
+
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+  transition:
+    transform 320ms var(--ease-spring),
+    box-shadow 320ms var(--ease-out-soft),
+    border-color 200ms ease;
+}
+
+.card-interactive {
+  height: 100%;
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--card-shadow-hover);
+  border-color: rgba(109, 86, 242, 0.18);
+}
+
+@media (hover: none) {
+  .card-interactive:active {
+    transform: scale(0.985);
+    transition-duration: 120ms;
+  }
+}
+
+/* Press feedback on pointer-down, not release (skill §1). */
+.pressable {
+  transition:
+    transform 140ms var(--ease-spring),
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pressable:active {
+  transform: scale(0.965);
+}
+
+/* Type: large text tightens, body stays near 0 (skill §15). */
+.display {
+  letter-spacing: -0.028em;
+  line-height: 1.04;
+  font-weight: 640;
+}
+.title {
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-weight: 600;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-zinc-400);
+}
+.numeric {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.line-clamp-1,
+.line-clamp-2,
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.line-clamp-1 {
+  -webkit-line-clamp: 1;
+}
+.line-clamp-2 {
+  -webkit-line-clamp: 2;
+}
+.line-clamp-3 {
+  -webkit-line-clamp: 3;
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion primitives                                                  */
+/* ------------------------------------------------------------------ */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes materialize {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    -webkit-backdrop-filter: blur(0) saturate(100%);
+    backdrop-filter: blur(0) saturate(100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-rise {
+  animation: rise 520ms var(--ease-spring) both;
+}
+.animate-materialize {
+  animation: materialize 260ms var(--ease-spring) both;
+}
+.animate-fade {
+  animation: fade 200ms ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-rise,
+  .animate-materialize {
+    animation: fade 180ms ease both;
+  }
+  .card,
+  .pressable,
+  .card-interactive:hover {
+    transition: background-color 160ms ease, border-color 160ms ease;
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--hairline);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass,
+  .glass-strong {
+    background: #fff;
+    border: 1px solid var(--color-zinc-400);
+  }
+  .card {
+    border-color: var(--color-zinc-400);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Rendered Markdown (upstream .md files)                             */
+/* ------------------------------------------------------------------ */
+
 .md-body {
   font-size: 14px;
-  line-height: 1.75;
+  line-height: 1.78;
   color: var(--color-zinc-700);
   word-break: break-word;
 }
@@ -27,33 +264,35 @@ body {
   margin-top: 0;
 }
 .md-body h1 {
-  font-size: 1.5rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 1.6rem;
+  letter-spacing: -0.022em;
+  font-weight: 620;
   color: var(--color-zinc-900);
-  margin: 0 0 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-zinc-200);
+  margin: 0 0 1.25rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--hairline);
 }
 .md-body h2 {
   font-size: 1.125rem;
+  letter-spacing: -0.014em;
   font-weight: 600;
   color: var(--color-zinc-900);
-  margin: 1.75rem 0 0.75rem;
+  margin: 1.9rem 0 0.75rem;
 }
 .md-body h3 {
   font-size: 0.95rem;
+  letter-spacing: -0.008em;
   font-weight: 600;
   color: var(--color-zinc-900);
-  margin: 1.5rem 0 0.5rem;
-  padding-top: 0.75rem;
-  border-top: 1px dashed var(--color-zinc-200);
+  margin: 1.6rem 0 0.5rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--hairline);
 }
 .md-body h4 {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--color-zinc-900);
-  margin: 1.25rem 0 0.375rem;
+  margin: 1.4rem 0 0.375rem;
 }
 .md-body h3 + ul,
 .md-body h4 + ul {
@@ -63,8 +302,9 @@ body {
   margin: 0.5rem 0;
 }
 .md-body a {
-  color: var(--color-indigo-700);
+  color: var(--color-accent-strong);
   text-decoration: none;
+  text-underline-offset: 3px;
 }
 .md-body a:hover {
   text-decoration: underline;
@@ -82,16 +322,21 @@ body {
   font-size: 0.85em;
   background: var(--color-zinc-100);
   padding: 0.1em 0.35em;
-  border-radius: 4px;
+  border-radius: 5px;
 }
 .md-body img {
   display: none; /* shields.io badges add noise in the app shell */
 }
 .md-body blockquote {
-  border-left: 3px solid var(--color-zinc-200);
-  padding-left: 0.75rem;
+  border-left: 2px solid rgba(109, 86, 242, 0.35);
+  padding-left: 0.85rem;
   color: var(--color-zinc-500);
-  margin: 0.75rem 0;
+  margin: 0.9rem 0;
+}
+.md-body hr {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  margin: 1.6rem 0;
 }
 .md-body table {
   width: 100%;
@@ -101,12 +346,7 @@ body {
 }
 .md-body th,
 .md-body td {
-  border: 1px solid var(--color-zinc-200);
+  border: 1px solid var(--hairline);
   padding: 0.375rem 0.5rem;
   text-align: left;
-}
-.md-body hr {
-  border: 0;
-  border-top: 1px solid var(--color-zinc-200);
-  margin: 1.5rem 0;
 }

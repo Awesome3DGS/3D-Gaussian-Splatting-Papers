@@ -76,10 +76,12 @@ export function Markdown({ slug, highlight = '' }: { slug: string; highlight?: s
 
 export function SourceBanner({ path }: { path: string }) {
   return (
-    <div className="mb-4 flex items-center gap-2 text-xs text-zinc-500">
-      <span>源文件：</span>
-      <code className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700">{path}</code>
-      <Link to="/files" className="ml-auto text-zinc-500 hover:text-zinc-800">
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px] text-zinc-500">
+      <span className="text-zinc-400">源文件</span>
+      <code className="rounded-md border border-zinc-500/10 bg-white/80 px-1.5 py-0.5 font-mono text-[11px] text-zinc-600">
+        {path}
+      </code>
+      <Link to="/files" className="pressable ml-auto rounded-full px-2.5 py-1 text-zinc-500 hover:bg-zinc-500/8 hover:text-zinc-900">
         全部文档 →
       </Link>
     </div>

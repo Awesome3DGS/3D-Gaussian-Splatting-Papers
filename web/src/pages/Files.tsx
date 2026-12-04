@@ -4,100 +4,90 @@ import { mdFiles, stats } from '../lib/data'
 import { Markdown, SourceBanner } from '../lib/markdown'
 
 const KIND_LABEL: Record<string, string> = {
-  readme: 'README',
-  survey: 'Survey',
+  readme: '总览',
+  changelog: '更新记录',
+  survey: '综述',
   archive: '归档切片',
   venue: '会议期刊',
-  changelog: 'Changelog',
 }
-
-export function FilesPage() {
-  return (
-    <div className="mx-auto flex max-w-7xl gap-6 px-6 py-8">
-      <aside className="hidden w-60 shrink-0 lg:block">
-        <h1 className="mb-3 text-sm font-semibold text-zinc-900">仓库 Markdown 文档</h1>
-        <FileNav />
-        <p className="mt-4 text-xs leading-relaxed text-zinc-500">
-          共 {stats.mdFiles} 个 Markdown 源文件，摘要页 {stats.abs.toLocaleString()} 个，均按原文渲染。
-        </p>
-      </aside>
-      <div className="min-w-0 flex-1">
-        <FileView slug="" />
-      </div>
-    </div>
-  )
-}
+const ORDER = ['readme', 'changelog', 'survey', 'archive', 'venue']
 
 export function FilePage() {
   const { slug } = useParams()
-  const [open, setOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const file = mdFiles.find((f) => f.slug === slug) ?? mdFiles.find((f) => f.slug === 'readme')!
+
   return (
-    <div className="mx-auto flex max-w-7xl gap-6 px-6 py-8">
+    <div className="mx-auto flex max-w-7xl gap-6 px-5 py-7 md:px-8">
       <button
-        className="fixed bottom-6 right-6 z-20 rounded-full bg-zinc-900 px-4 py-2 text-sm text-white shadow-lg lg:hidden"
-        onClick={() => setOpen(!open)}
+        className="pressable fixed bottom-6 right-5 z-20 rounded-full bg-ink px-4 py-2.5 text-[13px] text-white shadow-xl xl:hidden"
+        onClick={() => setDrawerOpen((v) => !v)}
       >
-        文档列表
+        {drawerOpen ? '收起列表' : '文档列表'}
       </button>
+
       <aside
         className={`${
-          open ? 'block' : 'hidden'
-        } fixed inset-y-0 left-0 z-10 w-64 overflow-y-auto border-r border-zinc-200 bg-white p-4 shadow-xl lg:static lg:z-0 lg:block lg:w-60 lg:shrink-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}
+          drawerOpen ? 'block' : 'hidden'
+        } card fixed inset-x-4 bottom-20 top-20 z-10 overflow-y-auto !rounded-2xl p-3 xl:sticky xl:top-[4.5rem] xl:block xl:h-[calc(100dvh-6rem)] xl:w-60 xl:shrink-0 xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none`}
       >
-        <h1 className="mb-3 text-sm font-semibold text-zinc-900">仓库 Markdown 文档</h1>
-        <FileNav />
+        <div className="mb-2 px-2">
+          <div className="eyebrow">来源：仓库 Markdown</div>
+          <div className="mt-0.5 text-[11px] text-zinc-400">{stats.mdFiles} 个文档 · 原文渲染</div>
+        </div>
+        <FileNav activeSlug={file.slug} onPick={() => setDrawerOpen(false)} />
       </aside>
+
       <div className="min-w-0 flex-1">
-        <FileView slug={slug ?? ''} />
+        <SourceBanner path={file.path} />
+        <div className="card p-5 md:p-7">
+          <Markdown key={file.slug} slug={file.slug} />
+        </div>
       </div>
     </div>
   )
 }
 
-function FileNav() {
-  const byKind = new Map<string, typeof mdFiles>()
+function FileNav({ activeSlug, onPick }: { activeSlug: string; onPick: () => void }) {
+  const groups = new Map<string, typeof mdFiles>()
   for (const f of mdFiles) {
-    const k = f.kind
-    if (!byKind.has(k)) byKind.set(k, [])
-    byKind.get(k)!.push(f)
+    if (!groups.has(f.kind)) groups.set(f.kind, [])
+    groups.get(f.kind)!.push(f)
   }
-  const order = ['readme', 'changelog', 'survey', 'archive', 'venue']
   return (
     <nav className="space-y-4">
-      {order.map((k) => {
-        const list = byKind.get(k)
+      {ORDER.map((k) => {
+        const list = groups.get(k)
         if (!list?.length) return null
         return (
           <div key={k}>
-            <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-400">{KIND_LABEL[k]}</div>
-            <ul className="space-y-0.5">
-              {list.map((f) => (
-                <li key={f.slug}>
-                  <Link
-                    to={`/files/${f.slug}`}
-                    className="block truncate rounded px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-                    title={f.path}
-                  >
-                    {f.title.replace(/^3D Gaussian Splatting Papers /, '')}
-                  </Link>
-                </li>
-              ))}
+            <div className="mb-1 px-2 text-[10.5px] font-medium uppercase tracking-[0.08em] text-zinc-400">
+              {KIND_LABEL[k]}
+            </div>
+            <ul className="space-y-px">
+              {list.map((f) => {
+                const active = f.slug === activeSlug
+                return (
+                  <li key={f.slug}>
+                    <Link
+                      to={`/files/${f.slug}`}
+                      onClick={onPick}
+                      title={f.path}
+                      className={`block truncate rounded-lg px-2 py-[3px] text-[12.5px] transition-colors duration-150 ${
+                        active
+                          ? 'bg-accent/10 font-medium text-accent-strong'
+                          : 'text-zinc-600 hover:bg-zinc-500/8 hover:text-zinc-900'
+                      }`}
+                    >
+                      {f.title.replace(/^3D Gaussian Splatting Papers /, '')}
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
           </div>
         )
       })}
     </nav>
-  )
-}
-
-function FileView({ slug }: { slug: string }) {
-  const file = mdFiles.find((f) => f.slug === slug) ?? mdFiles.find((f) => f.slug === 'readme')!
-  return (
-    <div>
-      <SourceBanner path={file.path} />
-      <div className="rounded-xl border border-zinc-200 bg-white p-6">
-        <Markdown key={file.slug} slug={file.slug} />
-      </div>
-    </div>
   )
 }

@@ -1,50 +1,61 @@
 import { Link } from 'react-router-dom'
 import { abstractOf, venueTag, type Paper } from '../lib/data'
+import { Chip } from './ui'
 
 function Highlight({ text, q }: { text: string; q: string }) {
-  const query = q.trim()
-  if (!query) return <>{text}</>
-  const idx = text.toLowerCase().indexOf(query.toLowerCase())
-  if (idx < 0) return <>{text}</>
-  return (
-    <>
-      {text.slice(0, idx)}
-      <mark className="rounded bg-amber-100 px-0.5 text-inherit">{text.slice(idx, idx + query.length)}</mark>
-      {text.slice(idx + query.length)}
-    </>
-  )
+  const terms = q.trim() ? q.trim().toLowerCase().split(/\s+/).filter(Boolean) : []
+  for (const term of terms) {
+    const idx = text.toLowerCase().indexOf(term)
+    if (idx >= 0) {
+      return (
+        <>
+          {text.slice(0, idx)}
+          <mark className="rounded-[3px] bg-accent/15 px-[2px] text-inherit">{text.slice(idx, idx + term.length)}</mark>
+          {text.slice(idx + term.length)}
+        </>
+      )
+    }
+  }
+  return <>{text}</>
 }
 
-export function PaperCard({ paper, query = '', compact = false }: { paper: Paper; query?: string; compact?: boolean }) {
+export function PaperCard({ paper, query = '' }: { paper: Paper; query?: string }) {
   const tag = venueTag(paper.note)
   const hasZh = Boolean(abstractOf(paper)?.chinese)
+  const shortAuthors = paper.authors.length
+    ? `${paper.authors.slice(0, 3).join(', ')}${paper.authors.length > 3 ? ', et al.' : ''}`
+    : null
+
   return (
     <Link
       to={`/paper/${encodeURIComponent(paper.id)}`}
-      className="group block rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300 hover:shadow-sm"
+      className="card card-interactive group flex h-full flex-col p-4"
     >
-      <div className="flex items-start gap-2">
-        <span className="mt-0.5 shrink-0 font-mono text-[11px] text-zinc-400">#{paper.index}</span>
-        <h3 className="text-[15px] font-semibold leading-snug text-zinc-900 group-hover:text-indigo-700">
+      <div className="flex items-start gap-2.5">
+        <span className="numeric mt-[3px] w-6 shrink-0 text-right font-mono text-[10.5px] leading-5 text-zinc-300 transition-colors duration-200 group-hover:text-accent/60">
+          {paper.index || '·'}
+        </span>
+        <h3 className="title line-clamp-3 text-[14.5px] text-zinc-900 transition-colors duration-200 group-hover:text-accent-strong">
           <Highlight text={paper.title} q={query} />
         </h3>
       </div>
-      {!compact && (
-        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-500">
-          {paper.authors.slice(0, 6).join(', ')}
-          {paper.authors.length > 6 ? ' et al.' : ''}
-          {paper.affiliations.length > 0 && <span className="text-zinc-400"> · {paper.affiliations[0]}</span>}
+
+      {shortAuthors && (
+        <p className="mt-2.5 line-clamp-2 pl-[34px] text-[11.5px] leading-relaxed text-zinc-500">
+          {shortAuthors}
+          {paper.affiliations[0] && <span className="text-zinc-400"> · {paper.affiliations[0]}</span>}
         </p>
       )}
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+
+      <div className="mt-auto flex flex-wrap items-center gap-1.5 pl-[34px] pt-3">
         {paper.arxivId && (
-          <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-zinc-600">
-            arXiv:{<Highlight text={paper.arxivId} q={query} />}
-          </span>
+          <Chip mono>
+            <Highlight text={paper.arxivId} q={query} />
+          </Chip>
         )}
-        {tag && <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-700">{tag}</span>}
-        {hasZh && <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-emerald-700">中英摘要</span>}
-        {paper.codeUrl && <span className="rounded-md bg-zinc-900 px-1.5 py-0.5 text-white">Code</span>}
+        {tag && <Chip tone="accent">{tag}</Chip>}
+        {hasZh && <Chip tone="green">中英摘要</Chip>}
+        {paper.codeUrl && <Chip tone="ink">Code</Chip>}
       </div>
     </Link>
   )
@@ -53,14 +64,16 @@ export function PaperCard({ paper, query = '', compact = false }: { paper: Paper
 export function PaperGrid({ papers, query }: { papers: Paper[]; query?: string }) {
   if (!papers.length)
     return (
-      <div className="rounded-xl border border-dashed border-zinc-300 p-10 text-center text-sm text-zinc-500">
+      <div className="rounded-[18px] border border-dashed border-zinc-300/70 bg-white/50 px-6 py-16 text-center text-[13px] text-zinc-500">
         没有匹配的论文。
       </div>
     )
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
-      {papers.map((p) => (
-        <PaperCard key={p.id} paper={p} query={query} />
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {papers.map((p, i) => (
+        <div key={p.id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 14) * 20}ms` }}>
+          <PaperCard paper={p} query={query} />
+        </div>
       ))}
     </div>
   )

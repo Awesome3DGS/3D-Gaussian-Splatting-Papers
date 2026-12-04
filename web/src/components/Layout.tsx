@@ -1,8 +1,17 @@
-import { useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import { REPO_URL } from '../config'
-import { absIndex, archive, index, stats, surveys, venueIndex } from '../lib/data'
+import { index, stats, venueIndex } from '../lib/data'
 import { SearchBox } from './SearchBox'
+import { Sidebar } from './Sidebar'
+
+const NAV = [
+  { to: '/', label: '总览', end: true },
+  { to: '/pool', label: '条目池' },
+  { to: '/papers', label: '摘要库' },
+  { to: '/changelog', label: 'Changelog' },
+  { to: '/files', label: '文档' },
+]
 
 function NavItem({ to, children, end = false }: { to: string; children: React.ReactNode; end?: boolean }) {
   return (
@@ -10,8 +19,8 @@ function NavItem({ to, children, end = false }: { to: string; children: React.Re
       to={to}
       end={end}
       className={({ isActive }) =>
-        `rounded-md px-2.5 py-1.5 text-sm transition ${
-          isActive ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+        `pressable shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] ${
+          isActive ? 'bg-ink text-white' : 'text-zinc-600 hover:bg-zinc-500/8 hover:text-zinc-900'
         }`
       }
     >
@@ -22,47 +31,65 @@ function NavItem({ to, children, end = false }: { to: string; children: React.Re
 
 export function Layout() {
   const [navOpen, setNavOpen] = useState(false)
+  const [openFor, setOpenFor] = useState<string | null>(null)
   const location = useLocation()
-  const flat = venueIndex.flatMap((g) => g.items.map((it) => ({ ...it, year: g.year })))
-  const activeVenueHref = flat.find((it) => location.pathname === `/venue/${it.href.replace(/\.md$/, '').replace('/', '-')}`)
+  const lastPath = useRef(location.pathname)
+  const drawerOpen = navOpen && openFor === location.pathname
+  const activeVenueHref = venueIndex
+    .flatMap((g) => g.items)
+    .find((it) => location.pathname === `/venue/${it.href.replace(/\.md$/, '').replace('/', '-')}`)?.href
+
+  // Client-side navigation (e.g. breadcrumb / search result): return to the top.
+  useEffect(() => {
+    if (lastPath.current === location.pathname) return
+    lastPath.current = location.pathname
+    window.scrollTo({ top: 0 })
+  }, [location.pathname])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setNavOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900">
-      <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5">
+    <div className="page-glow min-h-dvh">
+      <header className="glass-strong sticky top-0 z-40 border-0 border-b border-[var(--hairline)]">
+        <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 px-3 sm:px-5">
           <button
-            className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 lg:hidden"
-            onClick={() => setNavOpen(!navOpen)}
+            className="pressable -ml-1 grid h-9 w-9 place-items-center rounded-full text-zinc-500 hover:bg-zinc-500/8 hover:text-zinc-900 lg:hidden"
+            onClick={() => {
+              setOpenFor(location.pathname)
+              setNavOpen((v) => !v)
+            }}
             aria-label="切换导航"
+            aria-expanded={drawerOpen}
           >
-            <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M3 5h14M3 10h14M3 15h14" strokeLinecap="round" />
+            <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="M3.5 6h13M3.5 10h13M3.5 14h13" strokeLinecap="round" />
             </svg>
           </button>
-          <Link to="/" className="flex shrink-0 items-center gap-2">
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-bold text-white">
-              3D
-            </span>
-            <span className="hidden text-sm font-semibold tracking-tight sm:block">
-              3D Gaussian Splatting Papers
-            </span>
+
+          <Link to="/" className="pressable flex shrink-0 items-center gap-2.5 pr-1">
+            <Logo />
+            <span className="title hidden text-[14px] text-zinc-900 sm:block">3D Gaussian Splatting Papers</span>
           </Link>
-          <div className="ml-2 flex-1">
+
+          <div className="mx-1 flex min-w-0 flex-1 justify-center">
             <SearchBox />
           </div>
-          <nav className="hidden items-center gap-1 md:flex">
-            <NavItem to="/" end>
-              总览
-            </NavItem>
-            <NavItem to="/pool">条目池</NavItem>
-            <NavItem to="/papers">摘要库</NavItem>
-            <NavItem to="/changelog">Changelog</NavItem>
-            <NavItem to="/files">文档</NavItem>
+
+          <nav className="hidden items-center gap-0.5 md:flex">
+            {NAV.map((n) => (
+              <NavItem key={n.to} to={n.to} end={n.end}>
+                {n.label}
+              </NavItem>
+            ))}
             <a
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="ml-1 rounded-md px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+              className="pressable ml-1 rounded-full px-3 py-1.5 text-[13px] text-zinc-500 hover:bg-zinc-500/8 hover:text-zinc-900"
             >
               GitHub ↗
             </a>
@@ -70,27 +97,45 @@ export function Layout() {
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-7xl">
-        <aside
-          className={`${
-            navOpen ? 'block' : 'hidden'
-          } fixed inset-y-0 left-0 top-[49px] z-30 w-64 overflow-y-auto border-r border-zinc-200 bg-white p-3 shadow-xl lg:sticky lg:top-[49px] lg:block lg:h-[calc(100vh-49px)] lg:shrink-0 lg:bg-transparent lg:px-2 lg:shadow-none`}
-        >
-          <Sidebar activeHref={activeVenueHref?.href} />
+      <div className="mx-auto flex max-w-[1400px]">
+        {/* Desktop rail */}
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-60 shrink-0 overflow-y-auto px-3 py-5 lg:block">
+          <Sidebar activeHref={activeVenueHref} />
         </aside>
+
+        {/* Mobile drawer — enters and leaves along the same path */}
+        <div
+          className={`fixed inset-0 z-30 lg:hidden ${drawerOpen ? '' : 'pointer-events-none'}`}
+          aria-hidden={!drawerOpen}
+        >
+          <button
+            aria-label="关闭导航"
+            onClick={() => setNavOpen(false)}
+            className={`absolute inset-0 bg-ink/25 backdrop-blur-[2px] transition-opacity duration-300 ${
+              navOpen ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          <div
+            className={`glass-strong absolute inset-y-0 left-0 w-[276px] overflow-y-auto border-0 px-4 pb-10 pt-[4.5rem] shadow-2xl transition-transform duration-500 [transition-timing-function:var(--ease-spring)] ${
+              navOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
+          >
+            <Sidebar activeHref={activeVenueHref} onNavigate={() => setNavOpen(false)} />
+          </div>
+        </div>
+
         <main className="min-w-0 flex-1">
           <div className="md:hidden">
-            <MobileNav />
+            <nav className="flex gap-1 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {NAV.map((n) => (
+                <NavItem key={n.to} to={n.to} end={n.end}>
+                  {n.label}
+                </NavItem>
+              ))}
+            </nav>
           </div>
-          {navOpen && (
-            <button
-              aria-label="关闭导航"
-              className="fixed inset-0 z-20 bg-zinc-900/20 lg:hidden"
-              onClick={() => setNavOpen(false)}
-            />
-          )}
           <Outlet />
-          <footer className="border-t border-zinc-200 px-6 py-6 text-xs text-zinc-500">
+          <footer className="mt-10 border-t border-[var(--hairline)] px-6 py-7 text-[12px] leading-relaxed text-zinc-400">
             <p>
               论文数据整理自 3D Gaussian Splatting Papers 仓库 · 共 {stats.unique.toLocaleString()} 篇去重论文 ·{' '}
               {index.generatedAt.slice(0, 10)} 构建
@@ -103,122 +148,11 @@ export function Layout() {
   )
 }
 
-function MobileNav() {
+function Logo() {
   return (
-    <nav className="mb-2 flex gap-1 overflow-x-auto border-b border-zinc-200 px-4 py-2">
-      <NavItem to="/" end>
-        总览
-      </NavItem>
-      <NavItem to="/pool">条目池</NavItem>
-      <NavItem to="/papers">摘要库</NavItem>
-      <NavItem to="/changelog">Changelog</NavItem>
-      <NavItem to="/files">文档</NavItem>
-    </nav>
+    <span className="relative grid h-8 w-8 place-items-center overflow-hidden rounded-[10px] bg-[linear-gradient(145deg,#8b7bff,#5b3df0_55%,#3b22c9)] shadow-[0_4px_14px_-6px_rgba(91,61,240,0.9),inset_0_1px_0_rgba(255,255,255,0.45)]">
+      <span className="absolute -right-2 -top-2 h-5 w-5 rounded-full bg-white/30 blur-[6px]" />
+      <span className="text-[11px] font-bold tracking-[-0.04em] text-white">3D</span>
+    </span>
   )
-}
-
-function Sidebar({ activeHref }: { activeHref?: string }) {
-  return (
-    <div className="space-y-4">
-      <div>
-        <SidebarTitle>会议期刊</SidebarTitle>
-        {venueIndex.map((g) => (
-          <div key={g.year} className="mb-2">
-            <Link to={`/${g.year}`} className="mb-1 block text-[11px] font-medium text-zinc-400 hover:text-zinc-700">
-              {g.year}
-            </Link>
-            <ul className="grid grid-cols-2 gap-x-1">
-              {g.items.map((it) => (
-                <li key={it.href}>
-                  <Link
-                    to={`/venue/${it.href.replace(/\.md$/, '').replace('/', '-')}`}
-                    className={`flex items-center justify-between rounded px-1.5 py-0.5 text-[13px] ${
-                      activeHref === it.href
-                        ? 'bg-indigo-50 font-medium text-indigo-700'
-                        : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
-                    }`}
-                  >
-                    <span className="truncate">{it.label}</span>
-                    <span className="ml-1 font-mono text-[10px] text-zinc-400">{it.count}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-      <div>
-        <SidebarTitle>归档论文</SidebarTitle>
-        <ul className="space-y-0.5">
-          {surveys.map((s) => (
-            <li key={s.slug}>
-              <Link
-                to={`/archive/${s.slug}`}
-                className="flex items-center justify-between rounded px-1.5 py-1 text-[13px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-              >
-                <span>📑 Survey Papers</span>
-                <span className="font-mono text-[10px] text-zinc-400">{s.count}</span>
-              </Link>
-            </li>
-          ))}
-          {archive.map((a) => (
-            <li key={a.slug}>
-              <Link
-                to={`/archive/${a.slug}`}
-                className="flex items-center justify-between rounded px-1.5 py-1 text-[13px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-              >
-                <span>{a.label}</span>
-                <span className="font-mono text-[10px] text-zinc-400">{a.count}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  )
-}
-
-export function AbsIndexPanel() {
-  const [q, setQ] = useState('')
-  const [limit, setLimit] = useState(200)
-  const hits = useMemo(() => {
-    const term = q.trim().toLowerCase()
-    const list = term ? absIndex.filter((a) => a.t.toLowerCase().includes(term) || a.id.includes(term)) : absIndex
-    return list
-  }, [q])
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="在 abs 摘要库中查找（标题 / arXiv ID）"
-          className="w-full max-w-md rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-400"
-        />
-        <span className="text-xs text-zinc-500">{hits.length} / {absIndex.length} 篇</span>
-      </div>
-      <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white">
-        {hits.slice(0, limit).map((a) => (
-          <li key={a.id}>
-            <Link to={`/paper/${encodeURIComponent(a.id)}`} className="flex items-baseline gap-3 px-3 py-2 hover:bg-zinc-50">
-              <span className="w-20 shrink-0 font-mono text-[11px] text-zinc-400">{a.id}</span>
-              <span className="line-clamp-1 text-[13px] text-zinc-700">{a.t}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {hits.length > limit && (
-        <button
-          onClick={() => setLimit(limit + 300)}
-          className="rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-600 hover:border-zinc-400"
-        >
-          再显示 300 篇（还有 {hits.length - limit} 篇）
-        </button>
-      )}
-    </div>
-  )
-}
-
-function SidebarTitle({ children }: { children: React.ReactNode }) {
-  return <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{children}</div>
 }
