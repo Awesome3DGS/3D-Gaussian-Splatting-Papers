@@ -73,7 +73,7 @@ export function SearchBox() {
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
   const shell = `relative flex items-center rounded-[14px] border transition-[background-color,border-color,box-shadow,height,border-radius] duration-[var(--dur-enter)] [transition-timing-function:var(--ease-spring)] ${
     focused
-      ? 'h-10 border-zinc-500/20 bg-white shadow-[0_1px_2px_rgba(20,19,26,0.05),0_10px_28px_-16px_rgba(20,19,26,0.35)]'
+      ? 'h-10 border-zinc-500/20 bg-[var(--surface)] shadow-[0_1px_2px_rgba(20,19,26,0.05),0_10px_28px_-16px_rgba(20,19,26,0.35)] dark:border-zinc-400/25 dark:bg-zinc-800 dark:shadow-[0_10px_28px_-16px_rgba(0,0,0,0.9)]'
       : 'h-9 border-transparent bg-zinc-500/6 hover:bg-zinc-500/8'
   }`
 
@@ -112,7 +112,7 @@ export function SearchBox() {
           aria-label="搜索论文、作者、单位或 arXiv ID"
           aria-expanded={expanded}
           aria-controls="search-results"
-          className="min-w-0 flex-1 bg-transparent px-2.5 text-[13px] text-zinc-800 outline-none placeholder:text-zinc-400"
+          className="min-w-0 flex-1 bg-transparent px-2.5 text-[13px] text-[var(--ink-soft)] outline-none placeholder:text-zinc-400"
         />
         {q ? (
           <button
@@ -122,14 +122,14 @@ export function SearchBox() {
               inputRef.current?.focus()
             }}
             aria-label="清空搜索"
-            className="pressable mr-1.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-zinc-400 hover:bg-zinc-500/10 hover:text-zinc-700"
+            className="pressable mr-1.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-zinc-400 hover:bg-zinc-500/10 hover:text-[var(--ink-soft)]"
           >
             <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden focusable="false">
               <path d="m3 3 6 6M9 3 3 9" strokeLinecap="round" />
             </svg>
           </button>
         ) : (
-          <kbd className="mr-2 hidden shrink-0 rounded-[5px] border border-zinc-500/15 bg-white/80 px-1.5 font-mono text-[10px] leading-[16px] text-zinc-400 sm:block">
+          <kbd className="mr-2 hidden shrink-0 rounded-[5px] border border-zinc-500/15 bg-[var(--surface)] px-1.5 font-mono text-[10px] leading-[16px] text-zinc-400 sm:block dark:border-zinc-400/20 dark:bg-[var(--surface)]">
             {isMac ? '⌘' : '/'}
           </kbd>
         )}
@@ -138,7 +138,7 @@ export function SearchBox() {
           <div
             id="search-results"
             role="listbox"
-            className="animate-materialize absolute left-0 right-0 top-[calc(100%+6px)] z-50 origin-top overflow-hidden rounded-[14px] border border-[var(--hairline)] bg-white shadow-[0_2px_6px_rgba(20,19,26,0.05),0_30px_70px_-34px_rgba(20,19,26,0.45)]"
+            className="animate-materialize absolute left-0 right-0 top-[calc(100%+6px)] z-50 origin-top overflow-hidden rounded-[14px] border border-[var(--hairline)] bg-[var(--surface)] shadow-[0_2px_6px_rgba(20,19,26,0.05),0_30px_70px_-34px_rgba(20,19,26,0.45)] dark:bg-zinc-900 dark:shadow-[0_30px_70px_-34px_rgba(0,0,0,0.95)]"
           >
             <ul className="max-h-[min(60vh,380px)] overflow-y-auto p-1.5">
               {hits.map((h, i) => {
@@ -161,7 +161,7 @@ export function SearchBox() {
                         }`}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-1 text-[13px] leading-5 text-zinc-800">
+                        <span className="line-clamp-1 text-[13px] leading-5 text-[var(--ink-soft)]">
                           <Highlight text={h.paper.title} q={q} />
                         </span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-400">
@@ -185,11 +185,11 @@ export function SearchBox() {
                 )
               })}
             </ul>
-            <div className="flex items-center gap-3 border-t border-[var(--hairline)] bg-zinc-50/60 px-3 py-1.5 text-[10.5px] text-zinc-400">
+            <div className="flex items-center gap-3 border-t border-[var(--hairline)] bg-zinc-50/60 px-3 py-1.5 text-[10.5px] text-zinc-400 dark:bg-[var(--surface)]/[0.04]">
               <span className="mr-auto">
                 {hits.length ? '输入即筛选右侧列表 · ↵ 定位到这一篇' : '继续输入以查看建议'}
               </span>
-              <kbd className="rounded border border-zinc-500/15 bg-white px-[3px] font-mono text-[9.5px] leading-[14px]">esc</kbd>
+              <kbd className="rounded border border-zinc-500/15 bg-[var(--surface)] px-[3px] dark:border-zinc-400/20 dark:bg-[var(--surface)] font-mono text-[9.5px] leading-[14px]">esc</kbd>
               关闭
             </div>
           </div>

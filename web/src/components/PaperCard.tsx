@@ -51,7 +51,7 @@ export function PaperCard({
   return (
     <article className="card flex h-full flex-col p-4">
       {/* Reserve two lines so one- and two-line titles share a height across a row. */}
-      <h3 className="title line-clamp-2 min-h-[2.6em] text-[14.5px] leading-snug text-zinc-900">
+      <h3 className="title line-clamp-2 min-h-[2.6em] text-[14.5px] leading-snug text-[var(--ink)]">
         <Highlight text={paper.title} q={query} />
       </h3>
 
@@ -108,7 +108,7 @@ export function PaperGrid({
 }) {
   if (!papers.length)
     return (
-      <div className="rounded-[16px] border border-dashed border-zinc-300/70 bg-white/50 px-6 py-16 text-center text-[13px] text-zinc-500">
+      <div className="rounded-[16px] border border-dashed border-zinc-300/70 bg-[var(--surface)] px-6 py-16 text-center dark:border-zinc-700 dark:bg-[var(--surface)]/[0.03] text-[13px] text-zinc-500">
         没有匹配的论文。
       </div>
     )

@@ -10,10 +10,10 @@ export function Chip({
   mono?: boolean
 }) {
   const tones: Record<string, string> = {
-    neutral: 'bg-zinc-500/8 text-zinc-600',
+    neutral: 'bg-zinc-500/8 text-[var(--ink-muted)] dark:text-zinc-300',
     accent: 'bg-accent/10 text-accent-strong',
-    green: 'bg-emerald-500/10 text-emerald-700',
-    ink: 'bg-ink text-white/90',
+    green: 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/12 dark:text-emerald-300',
+    ink: 'bg-ink text-[var(--on-ink)]/90',
   }
   return (
     <span

@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Theme is chosen on <html class="dark"> so a manual choice can override the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* Apple system font stack first: it ships optical sizing + tracking tables. */
   --font-sans:
@@ -10,7 +13,8 @@
   /* One accent, used sparingly. Tinted neutrals keep the surface warm instead of gray-blue. */
   --color-accent: #6d56f2;
   --color-accent-strong: #553de3;
-  --color-ink: #14131a;
+  /* "Ink" is the strongest text/surface contrast, so it flips in dark mode. */
+  --color-ink: var(--lumen-ink);
 
   --radius-card: 16px;
   --radius-pill: 999px;
@@ -42,18 +46,72 @@ body {
   letter-spacing: 0.005em;
 }
 
+/* Theme flips are a color change, not a cut: short and only on colors. */
+html.theme-anim,
+html.theme-anim body,
+html.theme-anim .card,
+html.theme-anim .glass,
+html.theme-anim .glass-strong {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease;
+}
+
 :root {
   color-scheme: light;
+  --lumen-accent: #6d56f2;
+  --lumen-accent-strong: #553de3;
+  --lumen-ink: #14131a;
   --color-page: #fbfbfd;
   --color-page-glow:
     radial-gradient(1200px 600px at 18% -10%, rgba(109, 86, 242, 0.1), transparent 60%),
     radial-gradient(900px 480px at 92% 4%, rgba(56, 189, 248, 0.08), transparent 58%);
   --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-strong-bg: rgba(255, 255, 255, 0.86);
   --glass-border: rgba(255, 255, 255, 0.6);
   --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 8px 30px -18px rgba(24, 20, 60, 0.35);
   --hairline: rgba(20, 19, 26, 0.08);
   --card-shadow: 0 1px 2px rgba(20, 19, 26, 0.04), 0 12px 30px -24px rgba(20, 19, 26, 0.55);
   --card-shadow-hover: 0 2px 6px rgba(20, 19, 26, 0.06), 0 24px 48px -28px rgba(20, 19, 26, 0.5);
+  --press-tint: rgba(20, 19, 26, 0.04);
+  /* card / field surface; everything white-ish per token resolves here */
+  --surface: #ffffff;
+  /* text roles: primary, secondary, muted — inverted in dark */
+  --ink: #14131a;
+  /* foreground for any bg-ink surface (buttons, chips) */
+  --on-ink: #ffffff;
+  --btn-primary: #14131a;
+  --btn-primary-fg: #ffffff;
+  --ink-soft: #3f3d47;
+  --ink-muted: #5c5a66;
+}
+
+/* Dark: near-black tinted surfaces, hairlines from white, softer shadows, lighter accent. */
+html.dark {
+  color-scheme: dark;
+  --lumen-accent: #9d8cff;
+  --lumen-accent-strong: #b9adff;
+  --lumen-ink: #f4f3f8;
+  --color-page: #0e0e12;
+  --color-page-glow:
+    radial-gradient(1100px 560px at 16% -12%, rgba(124, 104, 255, 0.16), transparent 62%),
+    radial-gradient(820px 440px at 94% 2%, rgba(56, 189, 248, 0.08), transparent 60%);
+  --glass-bg: rgba(24, 24, 30, 0.72);
+  --glass-strong-bg: rgba(20, 20, 26, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 30px -18px rgba(0, 0, 0, 0.8);
+  --hairline: rgba(255, 255, 255, 0.09);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 24px -20px rgba(0, 0, 0, 0.9);
+  --card-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.9);
+  --press-tint: rgba(255, 255, 255, 0.06);
+  --surface: #16161c;
+  --ink: #f2f1f6;
+  --on-ink: #16161c;
+  --btn-primary: #f2f1f6;
+  --btn-primary-fg: #16161c;
+  --ink-soft: #d6d4dd;
+  --ink-muted: #a5a3ae;
 }
 
 ::selection {
@@ -97,13 +155,13 @@ select:focus-visible {
 }
 
 .glass-strong {
-  background: rgba(255, 255, 255, 0.86);
+  background: var(--glass-strong-bg);
   -webkit-backdrop-filter: blur(32px) saturate(190%);
   backdrop-filter: blur(32px) saturate(190%);
 }
 
 .card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-card);
   box-shadow: var(--card-shadow);
@@ -296,7 +354,7 @@ select:focus-visible {
   .pressable:active,
   .card-interactive:active {
     transform: none !important;
-    background-color: rgba(20, 19, 26, 0.04);
+    background-color: var(--press-tint);
   }
   .card-interactive:hover {
     transform: none;

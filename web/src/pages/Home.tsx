@@ -113,13 +113,13 @@ function TagRow({
           ? 'bg-accent/[0.09] font-medium text-accent-strong'
           : disabled
             ? 'cursor-not-allowed text-zinc-300'
-            : 'text-zinc-600 hover:bg-zinc-500/[0.07] hover:text-zinc-900'
+            : 'text-[var(--ink-muted)] hover:bg-zinc-500/[0.07] hover:text-[var(--ink)]'
       }`}
     >
       <span
         aria-hidden
         className={`grid size-3.5 shrink-0 place-items-center rounded-[4px] border transition-colors duration-[var(--dur-feedback)] ${
-          selected ? 'border-accent bg-accent text-white' : 'border-zinc-300 bg-white'
+          selected ? 'border-accent bg-accent text-white' : 'border-zinc-300 bg-[var(--surface)]'
         }`}
       >
         {selected && (
@@ -211,8 +211,8 @@ export function Home() {
         selected.includes(t.id)
           ? 'border-accent/30 bg-accent/10 text-accent-strong'
           : counts.get(t.id) === 0
-            ? 'border-zinc-200 bg-white text-zinc-300'
-            : 'border-zinc-500/15 bg-white text-zinc-600'
+            ? 'border-zinc-200 bg-[var(--surface)] text-zinc-300 dark:border-zinc-800 dark:bg-[var(--surface)]/[0.03] dark:text-[var(--ink-muted)]'
+            : 'border-zinc-500/15 bg-[var(--surface)] text-[var(--ink-muted)] dark:border-zinc-400/20 dark:bg-[var(--surface)]/[0.05] dark:text-zinc-300'
       }`}
     >
       {t.label}
@@ -282,7 +282,7 @@ export function Home() {
             {archiveTags.length > ARCHIVE_PREVIEW && (
               <button
                 onClick={() => setShowAllArchive((v) => !v)}
-                className="pressable mt-0.5 h-6 w-full rounded-md px-2 text-left text-[11.5px] text-zinc-400 hover:bg-zinc-500/[0.06] hover:text-zinc-700"
+                className="pressable mt-0.5 h-6 w-full rounded-md px-2 text-left text-[11.5px] text-zinc-400 hover:bg-zinc-500/[0.06] hover:text-[var(--ink-soft)]"
               >
                 {showAllArchive ? '收起' : `展开全部 ${archiveTags.length} 个`}
               </button>
@@ -307,7 +307,7 @@ export function Home() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               <div className="eyebrow mb-1">{selectedTags.length ? '组合筛选' : '论文库'}</div>
-              <h1 className="title text-[24px] text-zinc-900 md:text-[28px]">
+              <h1 className="title text-[24px] text-[var(--ink)] md:text-[28px]">
                 {selectedTags.length ? '筛选结果' : '全部论文'}
               </h1>
               <p className="mt-1 text-[12.5px] text-zinc-500">
@@ -339,7 +339,7 @@ export function Home() {
                   onChange={(e) => patch({ q: e.target.value })}
                   placeholder="在结果中筛选"
                   aria-label="在当前结果中筛选"
-                  className="h-8 w-40 rounded-lg border border-zinc-500/12 bg-white pl-8 pr-2 text-[12.5px] outline-none transition-colors duration-[var(--dur-feedback)] placeholder:text-zinc-400 focus:border-zinc-500/25"
+                  className="h-8 w-40 rounded-lg border border-zinc-500/12 bg-[var(--surface)] pl-8 pr-2 dark:border-zinc-400/20 dark:bg-[var(--surface)]/[0.05] text-[12.5px] outline-none transition-colors duration-[var(--dur-feedback)] placeholder:text-zinc-400 focus:border-zinc-500/25"
                 />
               </label>
               <div className="relative">
@@ -347,7 +347,7 @@ export function Home() {
                   value={sort}
                   onChange={(e) => patch({ sort: e.target.value })}
                   aria-label="排序"
-                  className="pressable h-8 appearance-none rounded-lg border border-zinc-500/15 bg-white pl-3 pr-7 text-[12.5px] text-zinc-700 outline-none hover:border-zinc-500/30"
+                  className="pressable h-8 appearance-none rounded-lg border border-zinc-500/15 bg-[var(--surface)] pl-3 pr-7 dark:border-zinc-400/20 dark:bg-[var(--surface)]/[0.05] text-[12.5px] text-[var(--ink-soft)] outline-none hover:border-zinc-500/30"
                 >
                   {SORTS.map((s) => (
                     <option key={s.key} value={s.key}>
@@ -393,7 +393,7 @@ export function Home() {
               ))}
               <button
                 onClick={() => patch({ tag: null })}
-                className="pressable ml-1 rounded px-1.5 py-1 text-[11.5px] text-zinc-500 hover:bg-zinc-500/8 hover:text-zinc-800"
+                className="pressable ml-1 rounded px-1.5 py-1 text-[11.5px] text-zinc-500 hover:bg-zinc-500/8 hover:text-[var(--ink-soft)]"
               >
                 全部清除
               </button>
@@ -407,7 +407,7 @@ export function Home() {
           <div className="mt-4 flex justify-center">
             <button
               onClick={() => setPage((n) => n + 1)}
-              className="pressable rounded-lg border border-zinc-500/15 bg-white px-4 py-2 text-[13px] text-zinc-600 hover:border-zinc-500/30 hover:text-zinc-900"
+              className="pressable rounded-lg border border-zinc-500/15 bg-[var(--surface)] px-4 py-2 text-[13px] text-[var(--ink-muted)] hover:border-zinc-500/30 hover:text-[var(--ink)] dark:border-zinc-400/20 dark:bg-[var(--surface)]/[0.05] dark:text-zinc-300 dark:hover:text-white"
             >
               再显示 {Math.min(pageSize, papers.length - shown.length)} 篇（还有 {papers.length - shown.length} 篇）
             </button>

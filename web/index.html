@@ -6,6 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="3D Gaussian Splatting 论文索引：按会议、期刊与归档时间浏览，含中英摘要。" />
     <title>3D Gaussian Splatting Papers</title>
+    <!-- Resolve the theme before first paint so there is no light flash in dark mode. -->
+    <script>
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('3dgs-theme')
+          var dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
