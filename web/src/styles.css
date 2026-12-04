@@ -12,11 +12,16 @@
   --color-accent-strong: #553de3;
   --color-ink: #14131a;
 
-  --radius-card: 18px;
+  --radius-card: 16px;
   --radius-pill: 999px;
 
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out-soft: cubic-bezier(0.25, 1, 0.5, 1);
+
+  /* one duration scale for the whole product */
+  --dur-feedback: 120ms;
+  --dur-enter: 180ms;
+  --dur-scene: 320ms;
 }
 
 /* ------------------------------------------------------------------ */
@@ -58,7 +63,13 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 8px;
+}
+
+/* Dark surfaces need the ring to stay visible on top of them. */
+.on-ink:focus-visible {
+  outline-color: #a99bff;
+  outline-offset: 3px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -89,35 +100,32 @@ body {
   border-radius: var(--radius-card);
   box-shadow: var(--card-shadow);
   transition:
-    transform 320ms var(--ease-spring),
-    box-shadow 320ms var(--ease-out-soft),
-    border-color 200ms ease;
+    transform var(--dur-feedback) var(--ease-spring),
+    box-shadow var(--dur-feedback) var(--ease-out-soft),
+    border-color var(--dur-feedback) ease;
 }
 
+/* Cards answer the press, but do not move on hover (no lift). */
 .card-interactive {
   height: 100%;
 }
 .card-interactive:hover {
-  transform: translateY(-2px);
   box-shadow: var(--card-shadow-hover);
-  border-color: rgba(109, 86, 242, 0.18);
+  border-color: rgba(109, 86, 242, 0.2);
 }
-
-@media (hover: none) {
-  .card-interactive:active {
-    transform: scale(0.985);
-    transition-duration: 120ms;
-  }
+.card-interactive:active {
+  transform: scale(0.985);
+  transition-duration: var(--dur-feedback);
 }
 
 /* Press feedback on pointer-down, not release (skill §1). */
 .pressable {
   transition:
-    transform 140ms var(--ease-spring),
-    background-color 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+    transform var(--dur-feedback) var(--ease-spring),
+    background-color var(--dur-feedback) ease,
+    color var(--dur-feedback) ease,
+    border-color var(--dur-feedback) ease,
+    box-shadow var(--dur-feedback) ease;
   -webkit-tap-highlight-color: transparent;
 }
 .pressable:active {
@@ -182,6 +190,16 @@ body {
     transform: none;
   }
 }
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 @keyframes materialize {
   from {
     opacity: 0;
@@ -204,13 +222,34 @@ body {
 }
 
 .animate-rise {
-  animation: rise 520ms var(--ease-spring) both;
+  animation: rise var(--dur-scene) var(--ease-spring) both;
+}
+/* List rows fade in once, when they first scroll into view. */
+.reveal-idle {
+  opacity: 0;
+}
+.animate-reveal {
+  animation: reveal var(--dur-enter) var(--ease-spring) both;
 }
 .animate-materialize {
-  animation: materialize 260ms var(--ease-spring) both;
+  animation: materialize var(--dur-enter) var(--ease-spring) both;
 }
 .animate-fade {
-  animation: fade 200ms ease both;
+  animation: fade var(--dur-enter) ease both;
+}
+/* View switch: a short fade plus 4px rise instead of a hard cut. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-enter {
+  animation: enter 160ms var(--ease-spring) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -218,14 +257,26 @@ body {
     scroll-behavior: auto;
   }
   .animate-rise,
-  .animate-materialize {
-    animation: fade 180ms ease both;
+  .animate-materialize,
+  .animate-reveal,
+  .animate-enter {
+    animation: fade var(--dur-enter) ease both;
+  }
+  .reveal-idle {
+    opacity: 1;
   }
   .card,
-  .pressable,
-  .card-interactive:hover {
-    transition: background-color 160ms ease, border-color 160ms ease;
+  .pressable {
+    transition: background-color var(--dur-feedback) ease, border-color var(--dur-feedback) ease;
+  }
+  /* Press feedback stays, but as a fill step instead of movement. */
+  .pressable:active,
+  .card-interactive:active {
     transform: none !important;
+    background-color: rgba(20, 19, 26, 0.04);
+  }
+  .card-interactive:hover {
+    transform: none;
   }
 }
 

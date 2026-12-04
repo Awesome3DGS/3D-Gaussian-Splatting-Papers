@@ -26,7 +26,7 @@ export function ChangelogPage() {
   return (
     <div className="mx-auto max-w-4xl px-5 py-7 md:px-8 md:py-9">
       <PageHeader
-        eyebrow="Changelog.md"
+        eyebrow="更新"
         title="更新记录"
         meta={
           <>

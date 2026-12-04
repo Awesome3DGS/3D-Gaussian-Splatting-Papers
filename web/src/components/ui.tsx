@@ -30,13 +30,23 @@ export function Chip({
   )
 }
 
-export function Toggle({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+export function Toggle({
+  active,
+  onClick,
+  children,
+  className = '',
+}: {
+  active: boolean
+  onClick: () => void
+  children: ReactNode
+  className?: string
+}) {
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`pressable rounded-full border px-3 py-1.5 text-[13px] ${
+      className={`pressable rounded-full border px-3 py-1.5 text-[13px] ${className} ${
         active
           ? 'border-accent/30 bg-accent/10 text-accent-strong shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
           : 'border-zinc-500/15 bg-white text-zinc-600 hover:border-zinc-500/30 hover:text-zinc-900'

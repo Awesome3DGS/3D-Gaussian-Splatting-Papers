@@ -110,15 +110,16 @@ function PaperList({ slug }: { slug?: string }) {
       />
 
       {view === 'source' && doc.sourcePath ? (
-        <div className="animate-fade">
+        <div key="source" className="animate-enter">
           <SourceBanner path={doc.sourcePath} />
-          <div className="card mb-3 flex flex-wrap items-center gap-3 px-4 py-3 text-[12px] text-zinc-500">
+          <div className="card mb-3 flex flex-wrap items-center gap-3 px-4 py-2.5 text-[12px] text-zinc-500">
             <span>关键词过滤</span>
             <input
               value={state.q}
               onChange={(e) => setState({ ...state, q: e.target.value })}
               placeholder="多个词用空格分隔"
-              className="h-8 w-56 rounded-full border border-zinc-500/12 bg-zinc-500/6 px-3 text-[12px] outline-none transition focus:border-accent/40 focus:bg-white"
+              aria-label="关键词过滤"
+              className="h-9 w-56 rounded-lg border border-zinc-500/12 bg-zinc-500/6 px-3 text-[12px] outline-none transition-colors duration-[var(--dur-feedback)] focus:border-accent/40 focus:bg-white"
             />
             <span className="numeric">
               {filtered.length} / {doc.papers.length} 篇命中
@@ -129,7 +130,7 @@ function PaperList({ slug }: { slug?: string }) {
           </div>
         </div>
       ) : (
-        <div className="animate-fade">
+        <div key="cards" className="animate-enter">
           <Toolbar state={state} onChange={setState} total={doc.papers.length} shown={filtered.length} />
           <PaperGrid papers={filtered} query={state.q} />
         </div>

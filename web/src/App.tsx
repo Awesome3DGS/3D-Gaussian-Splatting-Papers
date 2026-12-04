@@ -28,7 +28,7 @@ export default function App() {
             element={
               <div className="mx-auto max-w-5xl px-5 py-7 md:px-8">
                 <PageHeader
-                  eyebrow="abs/"
+                  eyebrow="摘要"
                   title="全部摘要库"
                   meta="仓库 abs/ 下所有中英摘要页；未被任何目录文档收录的论文也可从此处进入。"
                 />

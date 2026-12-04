@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { abstractOf, paperById, venueTag, type Paper } from '../lib/data'
-import { Breadcrumb, Chip, Empty } from '../components/ui'
+import { AwardIcon } from '../components/icons'
+import { Breadcrumb, Empty, Segmented } from '../components/ui'
 
 function idFromSlug(slug: string) {
   return decodeURIComponent(slug)
@@ -20,9 +22,22 @@ function locate(p: Paper) {
   return { href: '/files', label: src }
 }
 
+/** The note keeps its original text; only the leading trophy emoji becomes an icon. */
+function Note({ note }: { note: string }) {
+  const text = note.replace(/^\s*🏆\s*/, '').trim()
+  return (
+    <span className="inline-flex items-start gap-1.5">
+      <AwardIcon className="mt-[3px] shrink-0 text-amber-600" />
+      <span>{text || '—'}</span>
+    </span>
+  )
+}
+
 export function PaperDetail() {
   const { id } = useParams()
   const paper = id ? paperById(idFromSlug(id)) : undefined
+  const [showAllAuthors, setShowAllAuthors] = useState(false)
+  const [lang, setLang] = useState<'zh' | 'en'>('zh')
 
   if (!paper)
     return (
@@ -39,53 +54,61 @@ export function PaperDetail() {
   const tag = venueTag(paper.note)
   const where = locate(paper)
   const abs = abstractOf(paper)
+  const hasZh = Boolean(abs?.chinese)
+  const hasEn = Boolean(abs?.english)
+  const authors = showAllAuthors ? paper.authors : paper.authors.slice(0, 6)
+  const hiddenAuthors = paper.authors.length - authors.length
 
   return (
     <article className="mx-auto max-w-3xl px-5 py-8 md:px-8 md:py-10">
       <Breadcrumb items={[{ label: '首页', to: '/' }, where, { label: paper.id }]} />
 
       <header className="animate-rise">
-        <div className="mb-3 flex flex-wrap items-center gap-1.5">
-          {tag && <Chip tone="accent">{tag}</Chip>}
-          {abs?.chinese && <Chip tone="green">中英摘要</Chip>}
-          {paper.codeUrl && <Chip tone="ink">Code</Chip>}
-        </div>
-        <h1 className="display text-[28px] text-zinc-900 md:text-[34px]">{paper.title}</h1>
+        <h1 className="display text-[26px] text-zinc-900 md:text-[32px]">{paper.title}</h1>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {paper.arxivId && (
             <a
               href={paper.arxivUrl ?? `https://arxiv.org/abs/${paper.arxivId}`}
               target="_blank"
               rel="noreferrer"
-              className="pressable inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-[12.5px] font-medium text-white hover:bg-zinc-800"
+              className="pressable on-ink inline-flex h-9 items-center gap-1.5 rounded-lg bg-ink px-3.5 text-[12.5px] font-medium text-white hover:bg-zinc-800"
             >
               arXiv:{paper.arxivId}
               <span className="text-white/60">↗</span>
             </a>
           )}
-          {paper.codeUrl ? (
+          {paper.codeUrl && (
             <a
               href={paper.codeUrl}
               target="_blank"
               rel="noreferrer"
-              className="pressable inline-flex items-center gap-1.5 rounded-full border border-zinc-500/15 bg-white px-3.5 py-2 text-[12.5px] text-zinc-700 hover:border-zinc-500/30"
+              className="pressable inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-500/15 bg-white px-3.5 text-[12.5px] text-zinc-700 hover:border-zinc-500/30"
             >
               Code
               <span className="text-zinc-400">↗</span>
             </a>
-          ) : (
-            <span className="inline-flex items-center rounded-full border border-dashed border-zinc-300 px-3.5 py-2 text-[12.5px] text-zinc-400">
-              暂无代码
-            </span>
           )}
         </div>
       </header>
 
-      <dl className="card mt-6 space-y-3.5 p-5 text-[13px]">
+      <dl className="card mt-6 space-y-3 p-5 text-[13px]">
         <Row label="作者">
           {paper.authors.length ? (
-            <span className="text-zinc-700">{paper.authors.join(', ')}</span>
+            <span className="text-zinc-700">
+              {authors.join(', ')}
+              {hiddenAuthors > 0 && (
+                <>
+                  <span className="text-zinc-400"> 等 {paper.authors.length} 人</span>
+                  <button
+                    onClick={() => setShowAllAuthors(true)}
+                    className="pressable ml-2 rounded-md px-1.5 py-0.5 text-[12px] text-accent-strong hover:bg-accent/8"
+                  >
+                    展开全部
+                  </button>
+                </>
+              )}
+            </span>
           ) : (
             <span className="text-zinc-400">—</span>
           )}
@@ -94,7 +117,7 @@ export function PaperDetail() {
           {paper.affiliations.length ? (
             <span className="flex flex-wrap gap-1.5">
               {paper.affiliations.map((a) => (
-                <span key={a} className="rounded-md bg-zinc-500/8 px-1.5 py-0.5 text-[11.5px] text-zinc-600">
+                <span key={a} className="flex h-5 items-center rounded-md bg-zinc-500/8 px-1.5 text-[11.5px] text-zinc-600">
                   {a}
                 </span>
               ))}
@@ -103,9 +126,11 @@ export function PaperDetail() {
             <span className="text-zinc-400">—</span>
           )}
         </Row>
-        {paper.note && (
+        {(paper.note || tag) && (
           <Row label="说明">
-            <span className="text-zinc-700">{paper.note}</span>
+            <span className="text-zinc-700">
+              <Note note={paper.note} />
+            </span>
           </Row>
         )}
         <Row label="出处">
@@ -119,9 +144,22 @@ export function PaperDetail() {
       </dl>
 
       <section className="mt-8">
-        <h2 className="eyebrow mb-3">摘要</h2>
-        {!abs || (!abs.english && !abs.chinese) ? (
-          <div className="rounded-[18px] border border-dashed border-zinc-300/70 bg-white/50 px-6 py-10 text-center text-[13px] text-zinc-500">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="eyebrow">摘要</h2>
+          {hasZh && hasEn && (
+            <Segmented<'zh' | 'en'>
+              value={lang}
+              onChange={setLang}
+              options={[
+                { value: 'zh', label: '中文' },
+                { value: 'en', label: 'English' },
+              ]}
+            />
+          )}
+        </div>
+
+        {!abs || (!hasZh && !hasEn) ? (
+          <div className="rounded-[16px] border border-dashed border-zinc-300/70 bg-white/50 px-6 py-10 text-center text-[13px] text-zinc-500">
             该论文暂无收录的中英摘要。
             {paper.arxivUrl && (
               <a href={paper.arxivUrl} target="_blank" rel="noreferrer" className="ml-1 text-accent-strong hover:underline">
@@ -130,20 +168,14 @@ export function PaperDetail() {
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            {abs.chinese && (
-              <div className="animate-rise relative overflow-hidden rounded-[18px] border border-emerald-600/10 bg-[linear-gradient(160deg,rgba(16,185,129,0.06),rgba(255,255,255,0.9))] p-5 md:p-6">
-                <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  中文摘要
-                </div>
+          <div className="animate-enter" key={lang}>
+            {lang === 'zh' && abs?.chinese ? (
+              <div className="relative overflow-hidden rounded-[16px] border border-emerald-600/10 bg-[linear-gradient(160deg,rgba(16,185,129,0.05),rgba(255,255,255,0.92))] p-5 md:p-6">
                 <p className="text-[15px] leading-[1.9] text-zinc-800">{abs.chinese}</p>
               </div>
-            )}
-            {abs.english && (
+            ) : (
               <div className="card p-5 md:p-6">
-                <div className="mb-2 text-[11px] font-medium text-zinc-400">English Abstract</div>
-                <p className="text-[13.5px] leading-[1.8] text-zinc-600">{abs.english}</p>
+                <p className="text-[13.5px] leading-[1.8] text-zinc-600">{abs?.english}</p>
               </div>
             )}
           </div>
@@ -156,7 +188,7 @@ export function PaperDetail() {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-4">
-      <dt className="w-12 shrink-0 text-[12px] text-zinc-400">{label}</dt>
+      <dt className="w-14 shrink-0 pt-px text-right text-[12px] text-zinc-400">{label}</dt>
       <dd className="min-w-0 leading-relaxed">{children}</dd>
     </div>
   )

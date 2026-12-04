@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { REPO_URL } from '../config'
 import { index, stats, venueIndex } from '../lib/data'
+import { GitHubIcon, MenuIcon } from './icons'
 import { SearchBox } from './SearchBox'
 import { Sidebar } from './Sidebar'
 
@@ -13,14 +14,17 @@ const NAV = [
   { to: '/files', label: '文档' },
 ]
 
+/** Active state is text weight plus a 2px accent rule, never a fill alone. */
 function NavItem({ to, children, end = false }: { to: string; children: React.ReactNode; end?: boolean }) {
   return (
     <NavLink
       to={to}
       end={end}
       className={({ isActive }) =>
-        `pressable shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] ${
-          isActive ? 'bg-ink text-white' : 'text-zinc-600 hover:bg-zinc-500/8 hover:text-zinc-900'
+        `pressable relative flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-[13px] transition-colors duration-[var(--dur-feedback)] ${
+          isActive
+            ? 'font-medium text-zinc-900 after:absolute after:inset-x-2.5 after:-bottom-[7px] after:h-0.5 after:rounded-full after:bg-accent'
+            : 'text-zinc-600 hover:bg-zinc-500/8 hover:text-zinc-900'
         }`
       }
     >
@@ -57,7 +61,7 @@ export function Layout() {
       <header className="glass-strong sticky top-0 z-40 border-0 border-b border-[var(--hairline)]">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 px-3 sm:px-5">
           <button
-            className="pressable -ml-1 grid h-9 w-9 place-items-center rounded-full text-zinc-500 hover:bg-zinc-500/8 hover:text-zinc-900 lg:hidden"
+            className="pressable -ml-1 grid h-9 w-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-500/8 hover:text-zinc-900 lg:hidden"
             onClick={() => {
               setOpenFor(location.pathname)
               setNavOpen((v) => !v)
@@ -65,12 +69,10 @@ export function Layout() {
             aria-label="切换导航"
             aria-expanded={drawerOpen}
           >
-            <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <path d="M3.5 6h13M3.5 10h13M3.5 14h13" strokeLinecap="round" />
-            </svg>
+            <MenuIcon />
           </button>
 
-          <Link to="/" className="pressable flex shrink-0 items-center gap-2.5 pr-1">
+          <Link to="/" className="pressable flex shrink-0 items-center gap-2.5 rounded-lg pr-1">
             <Logo />
             <span className="title hidden text-[14px] text-zinc-900 sm:block">3D Gaussian Splatting Papers</span>
           </Link>
@@ -79,27 +81,30 @@ export function Layout() {
             <SearchBox />
           </div>
 
-          <nav className="hidden items-center gap-0.5 md:flex">
+          <nav className="hidden items-center gap-1 md:flex" aria-label="主导航">
             {NAV.map((n) => (
               <NavItem key={n.to} to={n.to} end={n.end}>
                 {n.label}
               </NavItem>
             ))}
+            <span aria-hidden className="mx-1 h-4 w-px bg-zinc-500/20" />
             <a
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="pressable ml-1 rounded-full px-3 py-1.5 text-[13px] text-zinc-500 hover:bg-zinc-500/8 hover:text-zinc-900"
+              aria-label="在 GitHub 上查看仓库"
+              title="GitHub 仓库"
+              className="pressable grid h-9 w-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-500/8 hover:text-zinc-900"
             >
-              GitHub ↗
+              <GitHubIcon />
             </a>
           </nav>
         </div>
       </header>
 
       <div className="mx-auto flex max-w-[1400px]">
-        {/* Desktop rail */}
-        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-60 shrink-0 overflow-y-auto px-3 py-5 lg:block">
+        {/* Desktop rail. 1024–1279 gets a narrower rail so cards keep their width. */}
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-y-auto px-3 py-5 lg:block lg:w-[212px] xl:w-[248px]">
           <Sidebar activeHref={activeVenueHref} />
         </aside>
 
@@ -111,13 +116,13 @@ export function Layout() {
           <button
             aria-label="关闭导航"
             onClick={() => setNavOpen(false)}
-            className={`absolute inset-0 bg-ink/25 backdrop-blur-[2px] transition-opacity duration-300 ${
-              navOpen ? 'opacity-100' : 'opacity-0'
+            className={`absolute inset-0 bg-ink/25 transition-opacity duration-[var(--dur-scene)] ${
+              drawerOpen ? 'opacity-100' : 'opacity-0'
             }`}
           />
           <div
-            className={`glass-strong absolute inset-y-0 left-0 w-[276px] overflow-y-auto border-0 px-4 pb-10 pt-[4.5rem] shadow-2xl transition-transform duration-500 [transition-timing-function:var(--ease-spring)] ${
-              navOpen ? 'translate-x-0' : '-translate-x-full'
+            className={`glass-strong absolute inset-y-0 left-0 w-[276px] overflow-y-auto border-0 px-4 pb-10 pt-[4.5rem] shadow-2xl transition-transform duration-[var(--dur-scene)] [transition-timing-function:var(--ease-spring)] ${
+              drawerOpen ? 'translate-x-0' : '-translate-x-full'
             }`}
           >
             <Sidebar activeHref={activeVenueHref} onNavigate={() => setNavOpen(false)} />
@@ -126,7 +131,10 @@ export function Layout() {
 
         <main className="min-w-0 flex-1">
           <div className="md:hidden">
-            <nav className="flex gap-1 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <nav
+              className="flex gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              aria-label="主导航"
+            >
               {NAV.map((n) => (
                 <NavItem key={n.to} to={n.to} end={n.end}>
                   {n.label}
