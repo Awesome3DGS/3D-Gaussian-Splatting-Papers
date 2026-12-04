@@ -210,19 +210,17 @@ export function Home() {
 
   return (
     <div className="mx-auto flex max-w-[1560px] gap-6 px-4 py-6 md:px-6">
-      <aside className="sticky top-[4.25rem] hidden h-[calc(100dvh-5.5rem)] w-[196px] shrink-0 flex-col lg:flex">
-        <div className="mb-2 flex items-baseline justify-between px-2">
-          <span className="eyebrow">标签</span>
-          {selected.length > 0 ? (
+      {/* The rail scrolls with the page: no inner scrollbar, no header row. */}
+      <aside className="hidden w-[196px] shrink-0 lg:block">
+        {selected.length > 0 && (
+          <div className="mb-2 flex justify-end px-2">
             <button onClick={() => patch({ tag: null })} className="pressable rounded px-1 text-[11px] text-accent-strong hover:bg-accent/8">
               清除 {selected.length} 项
             </button>
-          ) : (
-            <span className="numeric font-mono text-[10px] text-zinc-400">{stats.unique.toLocaleString()}</span>
-          )}
-        </div>
+          </div>
+        )}
 
-        <nav className="min-h-0 flex-1 overflow-y-auto pr-0.5" aria-label="论文标签">
+        <nav className="pt-1" aria-label="论文标签">
           <TagGroupView group="year" selected={selected}>
             {yearTags.map((t) => (
               <TagRow
