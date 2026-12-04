@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { AbstractDialog } from '../components/AbstractDialog'
 import { PaperGrid } from '../components/PaperCard'
 import { SearchIcon } from '../components/icons'
 import { applyFilters, type SortKey } from '../lib/filters'
-import { index, stats } from '../lib/data'
+import { index, stats, type Paper } from '../lib/data'
 import {
   archiveTags,
   countFor,
@@ -147,6 +148,7 @@ export function Home() {
   const selected = useMemo(() => (params.get('tag') ?? '').split(',').filter(Boolean), [params])
   const [page, setPage] = useState(1)
   const [showAllArchive, setShowAllArchive] = useState(false)
+  const [reading, setReading] = useState<Paper | null>(null)
 
   const patch = (next: Record<string, string | null>) => {
     const p = new URLSearchParams(params)
@@ -399,7 +401,7 @@ export function Home() {
           )}
         </header>
 
-        <PaperGrid papers={shown} query={q} />
+        <PaperGrid papers={shown} query={q} onOpenAbstract={setReading} />
 
         {shown.length < papers.length && (
           <div className="mt-4 flex justify-center">
@@ -417,6 +419,8 @@ export function Home() {
           {index.generatedAt.slice(0, 10)} 构建 · 仅做静态展示，版权归原作者所有
         </footer>
       </main>
+
+      {reading && <AbstractDialog paper={reading} onClose={() => setReading(null)} />}
     </div>
   )
 }

@@ -33,7 +33,15 @@ function VenueChip({ tag }: { tag: string }) {
   )
 }
 
-export function PaperCard({ paper, query = '' }: { paper: Paper; query?: string }) {
+export function PaperCard({
+  paper,
+  query = '',
+  onOpenAbstract,
+}: {
+  paper: Paper
+  query?: string
+  onOpenAbstract?: (paper: Paper) => void
+}) {
   const tag = venueTag(paper.note)
   const abs = abstractOf(paper)
   const authors = paper.authors.length
@@ -42,7 +50,8 @@ export function PaperCard({ paper, query = '' }: { paper: Paper; query?: string 
 
   return (
     <article className="card flex h-full flex-col p-4">
-      <h3 className="title line-clamp-2 text-[14.5px] leading-snug text-zinc-900">
+      {/* Reserve two lines so one- and two-line titles share a height across a row. */}
+      <h3 className="title line-clamp-2 min-h-[2.6em] text-[14.5px] leading-snug text-zinc-900">
         <Highlight text={paper.title} q={query} />
       </h3>
 
@@ -73,32 +82,30 @@ export function PaperCard({ paper, query = '' }: { paper: Paper; query?: string 
             <Chip tone="ink">Code</Chip>
           </a>
         )}
-        {abs?.chinese && <Chip tone="green">中英摘要</Chip>}
+        {abs?.chinese && (
+          <button
+            onClick={() => onOpenAbstract?.(paper)}
+            aria-haspopup="dialog"
+            className="pressable inline-flex rounded-[5px]"
+            title="阅读中文摘要"
+          >
+            <Chip tone="green">中文摘要</Chip>
+          </button>
+        )}
       </div>
-
-      {abs?.chinese && (
-        <details className="group mt-2.5 border-t border-[var(--hairline)] pt-2">
-          <summary className="pressable flex cursor-pointer list-none items-center gap-1 text-[11.5px] text-zinc-500 hover:text-zinc-800 [&::-webkit-details-marker]:hidden">
-            <svg
-              viewBox="0 0 12 12"
-              className="size-2.5 shrink-0 transition-transform duration-[var(--dur-enter)] group-open:rotate-90"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              aria-hidden
-            >
-              <path d="m4.5 2.5 3.5 3.5-3.5 3.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            中文摘要
-          </summary>
-          <p className="mt-2 text-[12px] leading-[1.8] text-zinc-600">{abs.chinese}</p>
-        </details>
-      )}
     </article>
   )
 }
 
-export function PaperGrid({ papers, query }: { papers: Paper[]; query?: string }) {
+export function PaperGrid({
+  papers,
+  query,
+  onOpenAbstract,
+}: {
+  papers: Paper[]
+  query?: string
+  onOpenAbstract?: (paper: Paper) => void
+}) {
   if (!papers.length)
     return (
       <div className="rounded-[16px] border border-dashed border-zinc-300/70 bg-white/50 px-6 py-16 text-center text-[13px] text-zinc-500">
@@ -108,7 +115,7 @@ export function PaperGrid({ papers, query }: { papers: Paper[]; query?: string }
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
       {papers.map((p) => (
-        <PaperCard key={p.id} paper={p} query={query} />
+        <PaperCard key={p.id} paper={p} query={query} onOpenAbstract={onOpenAbstract} />
       ))}
     </div>
   )

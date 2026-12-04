@@ -259,6 +259,20 @@ select:focus-visible {
 .animate-enter {
   animation: enter 160ms var(--ease-spring) both;
 }
+/* Dialog: rises from the bottom edge on phones, scales in on desktop. */
+@keyframes sheet {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-sheet {
+  animation: sheet var(--dur-enter) var(--ease-spring) both;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -267,7 +281,8 @@ select:focus-visible {
   .animate-rise,
   .animate-materialize,
   .animate-reveal,
-  .animate-enter {
+  .animate-enter,
+  .animate-sheet {
     animation: fade var(--dur-enter) ease both;
   }
   .reveal-idle {
