@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AbstractDialog } from '../components/AbstractDialog'
+import { MenuSelect } from '../components/Menu'
 import { PaperGrid } from '../components/PaperCard'
 import { SearchIcon } from '../components/icons'
 import { applyFilters, type SortKey } from '../lib/filters'
@@ -338,30 +339,12 @@ export function Home() {
                   className="h-8 w-40 rounded-lg border border-zinc-500/12 bg-[var(--surface)] pl-8 pr-2 dark:border-zinc-400/20 dark:bg-[var(--surface)]/[0.05] text-[12.5px] outline-none transition-colors duration-[var(--dur-feedback)] placeholder:text-zinc-400 focus:border-zinc-500/25"
                 />
               </label>
-              <div className="relative">
-                <select
-                  value={sort}
-                  onChange={(e) => patch({ sort: e.target.value })}
-                  aria-label="排序"
-                  className="pressable h-8 appearance-none rounded-lg border border-zinc-500/15 bg-[var(--surface)] pl-3 pr-7 dark:border-zinc-400/20 dark:bg-[var(--surface)]/[0.05] text-[12.5px] text-[var(--ink-soft)] outline-none hover:border-zinc-500/30"
-                >
-                  {SORTS.map((s) => (
-                    <option key={s.key} value={s.key}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-                <svg
-                  viewBox="0 0 12 12"
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-2.5 -translate-y-1/2 text-zinc-400"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  aria-hidden
-                >
-                  <path d="m2.5 4.5 3.5 3.5 3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
+              <MenuSelect<SortKey>
+                value={sort}
+                options={SORTS.map((o) => ({ value: o.key, label: o.label }))}
+                onChange={(v) => patch({ sort: v })}
+                label="排序"
+              />
             </div>
           </div>
 
