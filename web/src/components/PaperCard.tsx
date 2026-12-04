@@ -48,8 +48,30 @@ export function PaperCard({
     ? `${paper.authors.slice(0, 3).join(', ')}${paper.authors.length > 3 ? ', et al.' : ''}`
     : null
 
+  // The whole card opens the abstract; links and the chip inside it keep their own action.
+  const openAbstract = () => onOpenAbstract?.(paper)
+  const onKey = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.target !== e.currentTarget) return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      openAbstract()
+    }
+  }
+
   return (
-    <article className="card flex h-full flex-col p-4">
+    <article
+      onClick={openAbstract}
+      onKeyDown={onKey}
+      role={onOpenAbstract ? 'button' : undefined}
+      tabIndex={onOpenAbstract ? 0 : undefined}
+      aria-label={onOpenAbstract ? `${paper.title} — 查看摘要` : undefined}
+      aria-haspopup={onOpenAbstract ? 'dialog' : undefined}
+      className={`card flex h-full flex-col p-4 ${
+        onOpenAbstract
+          ? 'cursor-pointer transition-colors duration-[var(--dur-feedback)] hover:border-accent/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+          : ''
+      }`}
+    >
       {/* Reserve two lines so one- and two-line titles share a height across a row. */}
       <h3 className="title line-clamp-2 min-h-[2.6em] text-[14.5px] leading-snug text-[var(--ink)]">
         <Highlight text={paper.title} q={query} />
@@ -69,8 +91,9 @@ export function PaperCard({
             href={paper.arxivUrl ?? `https://arxiv.org/abs/${paper.arxivId}`}
             target="_blank"
             rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
             className="pressable inline-flex rounded-[5px]"
-            title="在 arXiv 打开"
+            title="在 arXiv 打开（新窗口）"
           >
             <Chip mono>
               <Highlight text={paper.arxivId} q={query} />
@@ -78,14 +101,23 @@ export function PaperCard({
           </a>
         )}
         {paper.codeUrl && (
-          <a href={paper.codeUrl} target="_blank" rel="noreferrer" className="pressable inline-flex rounded-[5px]" title="代码仓库">
+          <a
+            href={paper.codeUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="pressable inline-flex rounded-[5px]"
+            title="代码仓库（新窗口）"
+          >
             <Chip tone="ink">Code</Chip>
           </a>
         )}
         {abs?.chinese && (
           <button
-            onClick={() => onOpenAbstract?.(paper)}
-            aria-haspopup="dialog"
+            onClick={(e) => {
+              e.stopPropagation()
+              openAbstract()
+            }}
             className="pressable inline-flex rounded-[5px]"
             title="阅读中文摘要"
           >
