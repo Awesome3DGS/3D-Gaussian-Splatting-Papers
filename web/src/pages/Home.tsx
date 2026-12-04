@@ -146,7 +146,6 @@ export function Home() {
   const sortKey = params.get('sort') ?? 'new'
   const sort = ['new', 'old', 'title', 'venue'].includes(sortKey) ? (sortKey as SortKey) : 'new'
   const selected = useMemo(() => (params.get('tag') ?? '').split(',').filter(Boolean), [params])
-  const [page, setPage] = useState(1)
   const [showAllArchive, setShowAllArchive] = useState(false)
   const [reading, setReading] = useState<Paper | null>(null)
 
@@ -157,7 +156,6 @@ export function Home() {
       else p.set(k, v)
     }
     setParams(p, { replace: true })
-    setPage(1)
   }
 
   const toggle = (id: string) => {
@@ -189,8 +187,6 @@ export function Home() {
     return map
   }, [selectedKey])
 
-  const pageSize = 60
-  const shown = papers.slice(0, page * pageSize)
 
   const selectedTags = selected.map((id) => tagOf(id)).filter((t): t is Tag => Boolean(t))
   const archiveSelected = selected.filter((t) => t.startsWith('archive-'))
@@ -401,18 +397,7 @@ export function Home() {
           )}
         </header>
 
-        <PaperGrid papers={shown} query={q} onOpenAbstract={setReading} />
-
-        {shown.length < papers.length && (
-          <div className="mt-4 flex justify-center">
-            <button
-              onClick={() => setPage((n) => n + 1)}
-              className="pressable rounded-lg border border-zinc-500/15 bg-[var(--surface)] px-4 py-2 text-[13px] text-[var(--ink-muted)] hover:border-zinc-500/30 hover:text-[var(--ink)] dark:border-zinc-400/20 dark:bg-[var(--surface)]/[0.05] dark:text-zinc-300 dark:hover:text-white"
-            >
-              再显示 {Math.min(pageSize, papers.length - shown.length)} 篇（还有 {papers.length - shown.length} 篇）
-            </button>
-          </div>
-        )}
+        <PaperGrid papers={papers} query={q} onOpenAbstract={setReading} />
 
         <footer className="mt-10 border-t border-[var(--hairline)] pt-4 text-[11.5px] leading-relaxed text-zinc-400">
           论文数据整理自 3D Gaussian Splatting Papers 仓库 · 共 {stats.unique.toLocaleString()} 篇去重论文 ·{' '}
