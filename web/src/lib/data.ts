@@ -1,0 +1,154 @@
+// Data loading. JSON is generated at build time by scripts/build-data.mjs and
+// imported statically so the site works as a plain static bundle.
+import venuesJson from '../data/venues.json'
+import archiveJson from '../data/archive.json'
+import poolJson from '../data/pool.json'
+import indexJson from '../data/index.json'
+import abstractsJson from '../data/abstracts.json'
+import absIndexJson from '../data/abs-index.json'
+
+export interface Paper {
+  id: string
+  index: number
+  title: string
+  authors: string[]
+  affiliations: string[]
+  note: string
+  arxivId: string | null
+  arxivUrl: string | null
+  codeUrl: string | null
+  source: string
+  /** true for papers that exist only as an abs page (not listed in any document) */
+  absOnly?: boolean
+}
+
+export interface Abstract {
+  english: string
+  chinese: string
+}
+
+// Stored separately so duplicated entries across documents stay small.
+const abstracts = abstractsJson as Record<string, Abstract | null>
+
+export interface Venue {
+  year: number
+  venue: string
+  label: string
+  title: string
+  count: number
+  declaredCount: number
+  papers: Paper[]
+}
+
+export interface ArchiveFile {
+  slug: string
+  kind: 'archive' | 'survey'
+  label: string
+  title: string
+  count: number
+  declaredCount: number
+  papers: Paper[]
+}
+
+export interface IndexGroup {
+  kind: 'venue' | 'archive'
+  year: number | null
+  label?: string
+  href?: string
+  count?: number
+  items?: { label: string; href: string; count: number }[]
+}
+
+export const venues = venuesJson as Venue[]
+export const archiveFiles = archiveJson as ArchiveFile[]
+export const pool = poolJson as { title: string; papers: Paper[] }
+export interface SiteStats {
+  venues: number
+  pool: number
+  survey: number
+  archive: number
+  abs: number
+}
+export const index = indexJson as { groups: IndexGroup[]; stats: SiteStats; generatedAt: string }
+
+export const surveys = archiveFiles.filter((a) => a.kind === 'survey')
+export const archive = archiveFiles.filter((a) => a.kind === 'archive')
+
+// Every paper across every document, de-duplicated by arXiv id.
+function dedupe(list: Paper[]): Paper[] {
+  const seen = new Map<string, Paper>()
+  for (const p of list) {
+    const k = p.arxivId ?? `${p.source}#${p.index}`
+    if (!seen.has(k)) seen.set(k, p)
+  }
+  return [...seen.values()]
+}
+
+// A paper entry is stored once per document it appears in, so drop duplicated
+// abstracts: the same arXiv id is rendered identically everywhere.
+export const allPapers: Paper[] = dedupe([
+  ...pool.papers,
+  ...venues.flatMap((v) => v.papers),
+  ...archiveFiles.flatMap((a) => a.papers),
+])
+
+export function abstractOf(p: Paper): Abstract | null {
+  return abstracts[p.arxivId ?? `${p.source}#${p.index}`] ?? null
+}
+
+// Every abs/*.md page, including papers that no document lists.
+export const absIndex = absIndexJson as { id: string; t: string }[]
+
+const knownIds = new Set(allPapers.map((p) => p.id))
+
+/** abs entries that no venue / archive / pool document lists yet. */
+export const absOnly = absIndex.filter((a) => !knownIds.has(a.id))
+
+// Year grouping as declared in the README index.
+export const venueIndex = index.groups.filter((g) => g.kind === 'venue') as (IndexGroup & {
+  year: number
+  items: { label: string; href: string; count: number }[]
+})[]
+
+// "🏆 Accepted to CVPR 2024 Workshop on 3DMV" -> "CVPR 2024"
+// "🏆 CVPR 2024 Best Student Paper" -> "CVPR 2024"
+const VENUE_ALIASES = [
+  'SIGGRAPH Asia',
+  'ACM MM',
+  'ACMMM',
+  'CVPR',
+  'ICCV',
+  'ECCV',
+  'SIGGRAPH',
+  'ICLR',
+  'ICML',
+  'NeurIPS',
+  'NIPS',
+  'AAAI',
+  'BMVC',
+  'MICCAI',
+  'CoRL',
+  'IROS',
+  'ICRA',
+  '3DV',
+  'WACV',
+  'TPAMI',
+  'TVCG',
+  'ICIP',
+  'ICME',
+  'ICASSP',
+  'Eurographics',
+]
+const venuePattern = new RegExp(`(${VENUE_ALIASES.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s*')).join('|')})\\s*(\\d{4}[A-Z]?)`, 'i')
+
+export function venueTag(note: string): string | null {
+  const m = note.match(venuePattern)
+  if (!m) return null
+  return `${m[1].toUpperCase().replace(/\s+/g, ' ')} ${m[2]}`
+}
+
+export const stats = {
+  ...index.stats,
+  unique: allPapers.length,
+  absOnly: absOnly.length,
+}

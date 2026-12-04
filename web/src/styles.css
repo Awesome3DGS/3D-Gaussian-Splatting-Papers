@@ -1,0 +1,514 @@
+@import 'tailwindcss';
+
+/* Theme is chosen on <html class="dark"> so a manual choice can override the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Apple system font stack first: it ships optical sizing + tracking tables. */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  /* One accent, used sparingly. Tinted neutrals keep the surface warm instead of gray-blue. */
+  --color-accent: #6d56f2;
+  --color-accent-strong: #553de3;
+  /* "Ink" is the strongest text/surface contrast, so it flips in dark mode. */
+  --color-ink: var(--lumen-ink);
+
+  --radius-card: 16px;
+  --radius-pill: 999px;
+
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-soft: cubic-bezier(0.25, 1, 0.5, 1);
+
+  /* one duration scale for the whole product */
+  --dur-feedback: 120ms;
+  --dur-enter: 180ms;
+  --dur-scene: 320ms;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                               */
+/* ------------------------------------------------------------------ */
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-page);
+  font-size: 15px;
+  letter-spacing: 0.005em;
+}
+
+/* Theme flips are a color change, not a cut: short and only on colors. */
+html.theme-anim,
+html.theme-anim body,
+html.theme-anim .card,
+html.theme-anim .glass,
+html.theme-anim .glass-strong {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease;
+}
+
+:root {
+  color-scheme: light;
+  --lumen-accent: #6d56f2;
+  --lumen-accent-strong: #553de3;
+  --lumen-ink: #14131a;
+  --color-page: #fbfbfd;
+  --color-page-glow:
+    radial-gradient(1200px 600px at 18% -10%, rgba(109, 86, 242, 0.1), transparent 60%),
+    radial-gradient(900px 480px at 92% 4%, rgba(56, 189, 248, 0.08), transparent 58%);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-strong-bg: rgba(255, 255, 255, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 8px 30px -18px rgba(24, 20, 60, 0.35);
+  --hairline: rgba(20, 19, 26, 0.08);
+  --card-shadow: 0 1px 2px rgba(20, 19, 26, 0.04), 0 12px 30px -24px rgba(20, 19, 26, 0.55);
+  --card-shadow-hover: 0 2px 6px rgba(20, 19, 26, 0.06), 0 24px 48px -28px rgba(20, 19, 26, 0.5);
+  --press-tint: rgba(20, 19, 26, 0.04);
+  /* card / field surface; everything white-ish per token resolves here */
+  --surface: #ffffff;
+  /* text roles: primary, secondary, muted — inverted in dark */
+  --ink: #14131a;
+  /* foreground for any bg-ink surface (buttons, chips) */
+  --on-ink: #ffffff;
+  --btn-primary: #14131a;
+  --btn-primary-fg: #ffffff;
+  --ink-soft: #3f3d47;
+  --ink-muted: #5c5a66;
+}
+
+/* Dark: near-black tinted surfaces, hairlines from white, softer shadows, lighter accent. */
+html.dark {
+  color-scheme: dark;
+  --lumen-accent: #9d8cff;
+  --lumen-accent-strong: #b9adff;
+  --lumen-ink: #f4f3f8;
+  --color-page: #0e0e12;
+  --color-page-glow:
+    radial-gradient(1100px 560px at 16% -12%, rgba(124, 104, 255, 0.16), transparent 62%),
+    radial-gradient(820px 440px at 94% 2%, rgba(56, 189, 248, 0.08), transparent 60%);
+  --glass-bg: rgba(24, 24, 30, 0.72);
+  --glass-strong-bg: rgba(20, 20, 26, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 30px -18px rgba(0, 0, 0, 0.8);
+  --hairline: rgba(255, 255, 255, 0.09);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 24px -20px rgba(0, 0, 0, 0.9);
+  --card-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.9);
+  --press-tint: rgba(255, 255, 255, 0.06);
+  --surface: #16161c;
+  --ink: #f2f1f6;
+  --on-ink: #16161c;
+  --btn-primary: #f2f1f6;
+  --btn-primary-fg: #16161c;
+  --ink-soft: #d6d4dd;
+  --ink-muted: #a5a3ae;
+}
+
+::selection {
+  background: rgba(109, 86, 242, 0.18);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Fields already show focus on their surface (lifted shell, tinted border),
+ * so the box outline would draw a second, boxy ring on top of it. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+/* Dark surfaces need the ring to stay visible on top of them. */
+.on-ink:focus-visible {
+  outline-color: #a99bff;
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Materials                                                          */
+/* ------------------------------------------------------------------ */
+
+.page-glow {
+  background-image: var(--color-page-glow);
+}
+
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.glass-strong {
+  background: var(--glass-strong-bg);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+  transition:
+    transform var(--dur-feedback) var(--ease-spring),
+    box-shadow var(--dur-feedback) var(--ease-out-soft),
+    border-color var(--dur-feedback) ease;
+}
+
+/* Cards answer the press, but do not move on hover (no lift). */
+.card-interactive {
+  height: 100%;
+}
+.card-interactive:hover {
+  box-shadow: var(--card-shadow-hover);
+  border-color: rgba(109, 86, 242, 0.2);
+}
+.card-interactive:active {
+  transform: scale(0.985);
+  transition-duration: var(--dur-feedback);
+}
+
+/* Press feedback on pointer-down, not release (skill §1). */
+.pressable {
+  transition:
+    transform var(--dur-feedback) var(--ease-spring),
+    background-color var(--dur-feedback) ease,
+    color var(--dur-feedback) ease,
+    border-color var(--dur-feedback) ease,
+    box-shadow var(--dur-feedback) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pressable:active {
+  transform: scale(0.965);
+}
+
+/* Type: large text tightens, body stays near 0 (skill §15). */
+.display {
+  letter-spacing: -0.028em;
+  line-height: 1.04;
+  font-weight: 640;
+}
+.title {
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-weight: 600;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-zinc-400);
+}
+.numeric {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.line-clamp-1,
+.line-clamp-2,
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.line-clamp-1 {
+  -webkit-line-clamp: 1;
+}
+.line-clamp-2 {
+  -webkit-line-clamp: 2;
+}
+.line-clamp-3 {
+  -webkit-line-clamp: 3;
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion primitives                                                  */
+/* ------------------------------------------------------------------ */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes materialize {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    -webkit-backdrop-filter: blur(0) saturate(100%);
+    backdrop-filter: blur(0) saturate(100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* Dialog enter/exit: transform + opacity only, so it never triggers layout. */
+/* No scale: scaling text forces a re-rasterization of every glyph on the first
+ * and last frames, which is what made the dialog feel like it stuttered. */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes sheet-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+
+.animate-rise {
+  animation: rise var(--dur-scene) var(--ease-spring) both;
+}
+/* List rows fade in once, when they first scroll into view. */
+.reveal-idle {
+  opacity: 0;
+}
+.animate-reveal {
+  animation: reveal var(--dur-enter) var(--ease-spring) both;
+}
+.animate-materialize {
+  animation: materialize var(--dur-enter) var(--ease-spring) both;
+}
+.animate-fade {
+  animation: fade var(--dur-enter) ease both;
+}
+/* View switch: a short fade plus 4px rise instead of a hard cut. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-enter {
+  animation: enter 160ms var(--ease-spring) both;
+}
+/* Dialog: rises from the bottom edge on phones, scales in on desktop. */
+@keyframes sheet {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-sheet {
+  animation: sheet-in var(--dur-enter) var(--ease-spring) both;
+}
+/* Exits are quicker than entrances and never wait on the browser rounding. */
+.animate-sheet-out {
+  animation: sheet-out 140ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.animate-fade-out {
+  animation: fade 140ms ease reverse both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-rise,
+  .animate-materialize,
+  .animate-reveal,
+  .animate-enter,
+  .animate-sheet {
+    animation: fade var(--dur-enter) ease both;
+  }
+  .reveal-idle {
+    opacity: 1;
+  }
+  .card,
+  .pressable {
+    transition: background-color var(--dur-feedback) ease, border-color var(--dur-feedback) ease;
+  }
+  /* Press feedback stays, but as a fill step instead of movement. */
+  .pressable:active,
+  .card-interactive:active {
+    transform: none !important;
+    background-color: var(--press-tint);
+  }
+  .card-interactive:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--hairline);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass,
+  .glass-strong {
+    background: #fff;
+    border: 1px solid var(--color-zinc-400);
+  }
+  .card {
+    border-color: var(--color-zinc-400);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Rendered Markdown (upstream .md files)                             */
+/* ------------------------------------------------------------------ */
+
+.md-body {
+  font-size: 14px;
+  line-height: 1.78;
+  color: var(--color-zinc-700);
+  word-break: break-word;
+}
+.md-body > :first-child {
+  margin-top: 0;
+}
+.md-body h1 {
+  font-size: 1.6rem;
+  letter-spacing: -0.022em;
+  font-weight: 620;
+  color: var(--color-zinc-900);
+  margin: 0 0 1.25rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--hairline);
+}
+.md-body h2 {
+  font-size: 1.125rem;
+  letter-spacing: -0.014em;
+  font-weight: 600;
+  color: var(--color-zinc-900);
+  margin: 1.9rem 0 0.75rem;
+}
+.md-body h3 {
+  font-size: 0.95rem;
+  letter-spacing: -0.008em;
+  font-weight: 600;
+  color: var(--color-zinc-900);
+  margin: 1.6rem 0 0.5rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--hairline);
+}
+.md-body h4 {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-zinc-900);
+  margin: 1.4rem 0 0.375rem;
+}
+.md-body h3 + ul,
+.md-body h4 + ul {
+  margin-top: 0.25rem;
+}
+.md-body p {
+  margin: 0.5rem 0;
+}
+.md-body a {
+  color: var(--color-accent-strong);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.md-body a:hover {
+  text-decoration: underline;
+}
+.md-body ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+.md-body ul li {
+  margin: 0.125rem 0;
+}
+.md-body code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--color-zinc-100);
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+}
+.md-body img {
+  display: none; /* shields.io badges add noise in the app shell */
+}
+.md-body blockquote {
+  border-left: 2px solid rgba(109, 86, 242, 0.35);
+  padding-left: 0.85rem;
+  color: var(--color-zinc-500);
+  margin: 0.9rem 0;
+}
+.md-body hr {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  margin: 1.6rem 0;
+}
+.md-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+}
+.md-body th,
+.md-body td {
+  border: 1px solid var(--hairline);
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+}
