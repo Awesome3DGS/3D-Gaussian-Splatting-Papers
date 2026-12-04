@@ -66,6 +66,14 @@ body {
   border-radius: 8px;
 }
 
+/* Fields already show focus on their surface (lifted shell, tinted border),
+ * so the box outline would draw a second, boxy ring on top of it. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
 /* Dark surfaces need the ring to stay visible on top of them. */
 .on-ink:focus-visible {
   outline-color: #a99bff;
